@@ -1,0 +1,6 @@
+{
+  "database": {
+    "rules": "firebase-security-rules.json"
+  }
+}
+

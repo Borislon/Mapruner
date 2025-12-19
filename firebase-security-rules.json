@@ -1,0 +1,61 @@
+{
+  "rules": {
+    "users": {
+      ".read": "auth != null",
+      "$username": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['password', 'createdAt'])",
+        "password": { ".validate": "newData.isString() && newData.val().length >= 6" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "isAdmin": { ".validate": "newData.isBoolean()" },
+        "avatar": { ".validate": "newData.isString()" }
+      }
+    },
+    "locations": {
+      "$visitorId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['lat', 'lng', 'timestamp']) && newData.child('lat').isNumber() && newData.child('lng').isNumber() && newData.child('timestamp').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90 && newData.child('lng').val() >= -180 && newData.child('lng').val() <= 180",
+        "lat": {
+          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "lng": {
+          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "timestamp": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
+        "username": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "avatar": {
+          ".validate": "newData.isString()"
+        },
+        "ready": {
+          ".validate": "newData.isBoolean()"
+        },
+        "readyUpdatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      ".read": "auth != null",
+      ".write": false
+    },
+    "sessionPois": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$poiId": {
+        ".validate": "newData.hasChildren(['id', 'name', 'lat', 'lng', 'creatorId'])",
+        "id": { ".validate": "newData.isString()" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0" },
+        "lat": { ".validate": "newData.isNumber()" },
+        "lng": { ".validate": "newData.isNumber()" },
+        "creatorId": { ".validate": "newData.isString()" }
+      }
+    }
+  }
+}

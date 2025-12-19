@@ -1,0 +1,6 @@
+
+## Rules for AI Assistant
+- **Changelog Updates**: Always update `CHANGELOG.md` after every code change.
+  - For small changes/fixes: Add a brief, one-line summary.
+  - For new features or major refactors: Provide a detailed entry including files changed, rationale, and key implementation details.
+

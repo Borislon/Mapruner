@@ -1,0 +1,1624 @@
+// Main Application Logic
+
+const DEFAULT_RATE_LIMIT_INTERVAL = getDefaultRateLimitInterval();
+const PROFILE_STORAGE_KEY = 'rtlt_profile';
+const DEFAULT_AVATAR = '🙂';
+const AVAILABLE_AVATARS = ['🙂', '😎', '🤠', '😺', '🐼', '🚀', '🌟', '🧭'];
+const POI_PREDICTION_MIN_CHARS = 3;
+const POI_PREDICTION_DEBOUNCE = 250;
+const MAX_POI_RESULTS = 5;
+
+// Application State
+const AppState = {
+    isTracking: false,
+    currentUserId: null,
+    currentLocation: null,
+    otherUsers: new Map(),
+    distances: new Map(),
+    lastLocationUpdate: 0,
+    rateLimitInterval: DEFAULT_RATE_LIMIT_INTERVAL,
+    gpsPreset: null,
+    isReady: false,
+    hasLocationEntry: false,
+    pendingReadySync: false,
+    profile: null,
+    unsubscribeFunctions: [],
+    sessionPois: new Map(),
+    ownPoiIds: new Set(),
+    poiListenersReady: false,
+    poiSelectedPlace: null,
+    poiSearchTimeout: null,
+    poiServices: {
+        autocomplete: null,
+        places: null,
+        sessionToken: null
+    },
+    previewPoiMarker: null // Moved to AppState to fix scope issue
+};
+
+let profileResolveFn = null;
+let modalAvatarSelection = DEFAULT_AVATAR;
+const PoiUI = {
+    form: null,
+    nameInput: null,
+    latInput: null,
+    lngInput: null,
+    searchInput: null,
+    resultsContainer: null,
+    listContainer: null,
+    useCurrentBtn: null
+};
+
+function initializeProfileModal() {
+    const avatarButtons = document.querySelectorAll('.avatar-option');
+    const nameInput = document.getElementById('profileName');
+    const submitBtn = document.getElementById('profileSubmit');
+    const form = document.getElementById('profileForm');
+    
+    if (avatarButtons.length === 0 || !nameInput || !submitBtn || !form) {
+        return;
+    }
+    
+    avatarButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            selectAvatarOption(btn.dataset.avatar);
+        });
+    });
+    
+    nameInput.addEventListener('input', () => {
+        submitBtn.disabled = nameInput.value.trim().length === 0;
+    });
+    
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const username = sanitizeUsername(nameInput.value);
+        if (!username) {
+            submitBtn.disabled = true;
+            return;
+        }
+        
+        const avatar = modalAvatarSelection || DEFAULT_AVATAR;
+        const profile = { username, avatar };
+        AppState.profile = profile;
+        saveProfileToStorage(profile);
+        updateProfileUI();
+        hideProfileModal();
+        setControlsEnabled(true);
+        
+        if (typeof profileResolveFn === 'function') {
+            profileResolveFn();
+            profileResolveFn = null;
+        }
+    });
+    
+    // Initialize default selection
+    selectAvatarOption(DEFAULT_AVATAR);
+}
+
+async function requireUserProfile() {
+    const storedProfile = loadProfileFromStorage();
+    if (storedProfile) {
+        AppState.profile = storedProfile;
+        updateProfileUI();
+        setControlsEnabled(true);
+        hideProfileModal();
+        return;
+    }
+    
+    setControlsEnabled(false);
+    showProfileModal();
+    
+    return new Promise((resolve) => {
+        profileResolveFn = resolve;
+    });
+}
+
+function loadProfileFromStorage() {
+    try {
+        const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.username === 'string') {
+            return {
+                username: sanitizeUsername(parsed.username) || 'Explorer',
+                avatar: parsed.avatar && AVAILABLE_AVATARS.includes(parsed.avatar) ? parsed.avatar : DEFAULT_AVATAR
+            };
+        }
+    } catch (error) {
+        console.warn('Failed to load profile from storage:', error);
+    }
+    return null;
+}
+
+function saveProfileToStorage(profile) {
+    try {
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    } catch (error) {
+        console.warn('Failed to save profile to storage:', error);
+    }
+}
+
+function updateProfileUI() {
+    const nameDisplay = document.getElementById('profileNameDisplay');
+    const avatarDisplay = document.getElementById('profileAvatarDisplay');
+    const hintText = document.getElementById('profileHintText');
+    
+    if (!AppState.profile) {
+        if (nameDisplay) nameDisplay.textContent = 'Set your profile';
+        if (avatarDisplay) avatarDisplay.textContent = DEFAULT_AVATAR;
+        if (hintText) hintText.textContent = 'Choose your name & avatar';
+        return;
+    }
+    
+    const { username, avatar } = AppState.profile;
+    if (nameDisplay) nameDisplay.textContent = username;
+    if (avatarDisplay) avatarDisplay.textContent = avatar || DEFAULT_AVATAR;
+    if (hintText) hintText.textContent = 'Profile ready';
+}
+
+function setControlsEnabled(enabled) {
+    const toggleBtn = document.getElementById('toggleTracking');
+    const readyBtn = document.getElementById('readyToggle');
+    
+    if (toggleBtn) {
+        toggleBtn.disabled = !enabled;
+    }
+    
+    if (readyBtn) {
+        readyBtn.disabled = !enabled;
+    }
+}
+
+function showProfileModal(options = {}) {
+    const { mode = 'create', initialProfile = null } = options;
+    const modal = document.getElementById('profileModal');
+    const nameInput = document.getElementById('profileName');
+    const submitBtn = document.getElementById('profileSubmit');
+    
+    if (!modal || !nameInput || !submitBtn) {
+        return;
+    }
+    
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    
+    if (mode === 'edit' && initialProfile) {
+        nameInput.value = initialProfile.username || '';
+        submitBtn.disabled = nameInput.value.trim().length === 0;
+        selectAvatarOption(initialProfile.avatar || DEFAULT_AVATAR);
+    } else {
+        nameInput.value = '';
+        submitBtn.disabled = true;
+        selectAvatarOption(DEFAULT_AVATAR);
+    }
+    
+    setTimeout(() => {
+        nameInput.focus();
+        const valueLength = nameInput.value.length;
+        nameInput.setSelectionRange(valueLength, valueLength);
+    }, 0);
+}
+
+function hideProfileModal() {
+    const modal = document.getElementById('profileModal');
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+function selectAvatarOption(avatar) {
+    if (!AVAILABLE_AVATARS.includes(avatar)) {
+        avatar = DEFAULT_AVATAR;
+    }
+    modalAvatarSelection = avatar;
+    const buttons = document.querySelectorAll('.avatar-option');
+    buttons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.avatar === avatar);
+    });
+}
+
+function openProfileSettingsModal() {
+    if (AppState.profile) {
+        showProfileModal({ mode: 'edit', initialProfile: AppState.profile });
+    } else {
+        showProfileModal();
+    }
+}
+
+function sanitizeUsername(name) {
+    if (!name) return '';
+    return name.replace(/\s+/g, ' ').trim().slice(0, 24);
+}
+
+function getDefaultRateLimitInterval() {
+    if (typeof CONFIG !== 'undefined' && CONFIG.rateLimit && CONFIG.rateLimit.presets) {
+        const presetKey = CONFIG.rateLimit.defaultPreset;
+        const preset = presetKey ? CONFIG.rateLimit.presets[presetKey] : null;
+        if (preset && preset.minUpdateInterval) {
+            return preset.minUpdateInterval;
+        }
+    }
+    return 2000;
+}
+
+/**
+ * Initialize the application
+ */
+async function initApp() {
+    try {
+        updateStatus('initializing', 'Initializing...');
+        initializeProfileModal();
+        await requireUserProfile();
+        
+        // Wait for Firebase to be ready
+        let attempts = 0;
+        while (!window.firebaseAuth && attempts < 100) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            attempts++;
+        }
+        
+        if (!window.firebaseAuth) {
+            throw new Error('Firebase Auth not initialized. Please check your Firebase configuration and ensure Anonymous Authentication is enabled.');
+        }
+        
+        // Check geolocation support
+        if (!window.Geolocation.isGeolocationSupported()) {
+            throw new Error('Geolocation is not supported by this browser');
+        }
+        
+        // Initialize Firebase Auth
+        await initializeAuth();
+        
+        // Setup UI event listeners
+        setupEventListeners();
+        
+        updateStatus('ready', 'Ready to track');
+    } catch (error) {
+        console.error('Initialization error:', error);
+        updateStatus('error', 'Initialization failed');
+        showError('Failed to initialize app: ' + error.message);
+    }
+}
+
+/**
+ * Initialize Firebase Authentication
+ */
+async function initializeAuth() {
+    try {
+        // Sign in anonymously
+        const user = await window.Auth.signInAnonymously();
+        AppState.currentUserId = user.uid;
+        
+        // Update UI with user ID
+        document.getElementById('currentUserId').textContent = user.uid.substring(0, 8) + '...';
+        
+        // Listen for auth state changes
+        const unsubscribe = await window.Auth.onAuthStateChanged((user) => {
+            if (user) {
+                AppState.currentUserId = user.uid;
+                document.getElementById('currentUserId').textContent = user.uid.substring(0, 8) + '...';
+                
+                // Setup database listeners
+                setupDatabaseListeners();
+                setupPoiRealtimeListeners();
+            } else {
+                AppState.currentUserId = null;
+                updateStatus('error', 'Not authenticated');
+            }
+        });
+        
+        if (unsubscribe) {
+            AppState.unsubscribeFunctions.push(unsubscribe);
+        }
+        
+        // Get initial location for map initialization
+        try {
+            const location = await window.Geolocation.getCurrentPosition(
+                (loc) => {
+                    initializeMap(loc.lat, loc.lng);
+                },
+                (error, message) => {
+                    console.warn('Could not get initial location:', message);
+                    // Initialize map with default location (San Francisco)
+                    initializeMap(37.7749, -122.4194);
+                }
+            );
+            
+            if (location) {
+                initializeMap(location.lat, location.lng);
+            }
+        } catch (error) {
+            // Initialize map with default location
+            initializeMap(37.7749, -122.4194);
+        }
+    } catch (error) {
+        console.error('Auth initialization error:', error);
+        throw error;
+    }
+}
+
+/**
+ * Initialize Google Map
+ */
+async function initializeMap(lat, lng) {
+    try {
+        if (typeof CONFIG === 'undefined' || !CONFIG.googleMaps || !CONFIG.googleMaps.apiKey) {
+            throw new Error('Google Maps API key not configured');
+        }
+        
+        await window.Maps.initMap(lat, lng, CONFIG.googleMaps.apiKey);
+        updateCurrentUserMarker(lat, lng);
+        
+        // After map is initialized, recreate all POI markers that were loaded before map was ready
+        console.log('Map initialized, checking for pending POIs...', AppState.sessionPois.size);
+        
+        // Add a small delay to ensure map is fully rendered
+        setTimeout(() => {
+            AppState.sessionPois.forEach((poi) => {
+                console.log('Re-creating marker for:', poi.name);
+                window.Maps.upsertPoiMarker(poi);
+            });
+        }, 500);
+    } catch (error) {
+        console.error('Map initialization error:', error);
+        showError('Failed to load map: ' + error.message);
+    }
+}
+
+/**
+ * Setup database listeners for other users
+ */
+async function setupDatabaseListeners() {
+    try {
+        await window.Database.listenToAllUsers(
+        // onUserAdded
+        (userId, data) => {
+            if (userId !== AppState.currentUserId && data) {
+                AppState.otherUsers.set(userId, {
+                    lat: data.lat,
+                    lng: data.lng,
+                    timestamp: data.timestamp || Date.now(),
+                    ready: !!data.ready,
+                    username: data.username || null,
+                    avatar: data.avatar || null
+                });
+                
+                updateUserMarker(userId, data.lat, data.lng);
+                updateUsersList();
+                calculateDistances();
+            }
+        },
+        // onUserChanged
+        (userId, data) => {
+            if (userId !== AppState.currentUserId && data) {
+                AppState.otherUsers.set(userId, {
+                    lat: data.lat,
+                    lng: data.lng,
+                    timestamp: data.timestamp || Date.now(),
+                    ready: !!data.ready,
+                    username: data.username || null,
+                    avatar: data.avatar || null
+                });
+                
+                updateUserMarker(userId, data.lat, data.lng);
+                updateUsersList();
+                calculateDistances();
+            }
+        },
+        // onUserRemoved
+        (userId) => {
+            AppState.otherUsers.delete(userId);
+            AppState.distances.delete(userId);
+            window.Maps.removeUserMarker(userId);
+            updateUsersList();
+            updateDistancesList();
+        }
+    );
+    } catch (error) {
+        console.error('Error setting up database listeners:', error);
+    }
+}
+
+async function setupPoiRealtimeListeners() {
+    if (AppState.poiListenersReady || !window.Database || typeof window.Database.listenToSessionPois !== 'function') {
+        return;
+    }
+
+    try {
+        const unsubscribes = await window.Database.listenToSessionPois(
+            (poiId, poiData) => handlePoiSnapshot(poiId, poiData),
+            (poiId, poiData) => handlePoiSnapshot(poiId, poiData),
+            (poiId) => handlePoiRemoval(poiId)
+        );
+
+        if (Array.isArray(unsubscribes)) {
+            AppState.unsubscribeFunctions.push(...unsubscribes);
+        }
+        AppState.poiListenersReady = true;
+    } catch (error) {
+        console.error('Error setting up POI listeners:', error);
+    }
+}
+
+/**
+ * Setup UI event listeners
+ */
+function setupEventListeners() {
+    const toggleBtn = document.getElementById('toggleTracking');
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', toggleTracking);
+    }
+
+    const profileSettingsBtn = document.getElementById('profileSettingsButton');
+    if (profileSettingsBtn) {
+        profileSettingsBtn.addEventListener('click', openProfileSettingsModal);
+    }
+    
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    if (sidebarToggle) {
+        sidebarToggle.addEventListener('click', toggleSidebar);
+    }
+    
+    // Close sidebar when clicking outside on mobile
+    document.addEventListener('click', (e) => {
+        const sidebar = document.getElementById('sidebar');
+        const toggle = document.getElementById('sidebarToggle');
+        
+        if (window.innerWidth <= 768 && 
+            sidebar && sidebar.classList.contains('open') &&
+            !sidebar.contains(e.target) && 
+            !toggle.contains(e.target)) {
+            sidebar.classList.remove('open');
+            toggle.classList.remove('active');
+        }
+    });
+    
+    initializeRateLimitControls();
+    initializeReadyControls();
+    initializePoiControls();
+    setControlsEnabled(!!AppState.profile);
+}
+
+/**
+ * Toggle sidebar on mobile
+ */
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const toggle = document.getElementById('sidebarToggle');
+    
+    if (sidebar && toggle) {
+        sidebar.classList.toggle('open');
+        toggle.classList.toggle('active');
+    }
+}
+
+/**
+ * Toggle location tracking
+ */
+function toggleTracking() {
+    if (AppState.isTracking) {
+        stopTracking();
+    } else {
+        startTracking();
+    }
+}
+
+/**
+ * Start location tracking
+ */
+function startTracking() {
+    if (!AppState.currentUserId) {
+        showError('Not authenticated. Please refresh the page.');
+        return;
+    }
+    
+    AppState.isTracking = true;
+    const btn = document.getElementById('toggleTracking');
+    if (btn) {
+        btn.textContent = 'Stop Tracking';
+        btn.classList.add('stop');
+        btn.disabled = false;
+    }
+    
+    updateStatus('tracking', 'Tracking location...');
+    
+    // Start watching position
+    const watchId = window.Geolocation.watchPosition(
+        (location) => {
+            handleLocationUpdate(location);
+        },
+        (error, message) => {
+            console.error('Geolocation error:', error, message);
+            updateStatus('error', 'Location error');
+            showError(message || 'Failed to get location');
+        }
+    );
+    
+    if (!watchId) {
+        AppState.isTracking = false;
+        if (btn) {
+            btn.textContent = 'Start Tracking';
+            btn.classList.remove('stop');
+        }
+        showError('Failed to start location tracking');
+    }
+}
+
+/**
+ * Stop location tracking
+ */
+function stopTracking() {
+    AppState.isTracking = false;
+    const btn = document.getElementById('toggleTracking');
+    if (btn) {
+        btn.textContent = 'Start Tracking';
+        btn.classList.remove('stop');
+    }
+    
+    window.Geolocation.clearWatch();
+    updateStatus('ready', 'Tracking stopped');
+    
+    AppState.hasLocationEntry = false;
+    AppState.pendingReadySync = AppState.isReady;
+    
+    // Remove user's location from database
+    if (AppState.currentUserId) {
+        window.Database.removeUserLocation(AppState.currentUserId).catch(error => {
+            console.error('Error removing location:', error);
+        });
+    }
+}
+
+/**
+ * Handle location update with rate limiting
+ */
+function handleLocationUpdate(location) {
+    if (!location || !AppState.isTracking) {
+        return;
+    }
+    
+    AppState.currentLocation = {
+        lat: location.lat,
+        lng: location.lng,
+        accuracy: location.accuracy
+    };
+    applyCurrentLocationToPoiForm();
+    
+    // Update UI
+    document.getElementById('currentLat').textContent = location.lat.toFixed(6);
+    document.getElementById('currentLng').textContent = location.lng.toFixed(6);
+    
+    // Update map marker
+    updateCurrentUserMarker(location.lat, location.lng);
+    
+    // Rate limit Firebase writes
+    const now = Date.now();
+    if (now - AppState.lastLocationUpdate >= AppState.rateLimitInterval) {
+        AppState.lastLocationUpdate = now;
+        
+        // Write to Firebase
+        if (AppState.currentUserId) {
+            window.Database.writeLocation(
+                AppState.currentUserId,
+                location.lat,
+                location.lng,
+                { 
+                    ready: AppState.isReady,
+                    username: AppState.profile ? AppState.profile.username : null,
+                    avatar: AppState.profile ? AppState.profile.avatar : null
+                }
+            ).then(() => {
+                if (!AppState.hasLocationEntry) {
+                    AppState.hasLocationEntry = true;
+                    if (AppState.pendingReadySync) {
+                        syncReadyStatus();
+                    }
+                }
+            }).catch(error => {
+                console.error('Error writing location to Firebase:', error);
+            });
+        }
+    }
+    
+    // Update distances
+    calculateDistances();
+}
+
+function initializeRateLimitControls() {
+    const presetInputs = document.querySelectorAll('input[name="gpsPreset"]');
+    if (!presetInputs.length) {
+        return;
+    }
+    
+    presetInputs.forEach((input) => {
+        input.addEventListener('change', (event) => {
+            const value = event.target.value;
+            applyRateLimitPreset(value);
+        });
+    });
+    
+    const defaultPreset = (CONFIG && CONFIG.rateLimit && CONFIG.rateLimit.defaultPreset) || presetInputs[0].value;
+    applyRateLimitPreset(defaultPreset);
+}
+
+function applyRateLimitPreset(presetKey, options = {}) {
+    const preset = getRateLimitPreset(presetKey);
+    if (!preset) {
+        return;
+    }
+    
+    AppState.rateLimitInterval = preset.minUpdateInterval;
+    AppState.gpsPreset = presetKey;
+    if (window.Geolocation && typeof window.Geolocation.setMinUpdateInterval === 'function') {
+        window.Geolocation.setMinUpdateInterval(preset.minUpdateInterval);
+    }
+    
+    if (options.updateUI === false) {
+        return;
+    }
+    syncPresetControls(presetKey);
+}
+
+function getRateLimitPreset(presetKey) {
+    if (!presetKey || typeof CONFIG === 'undefined' || !CONFIG.rateLimit || !CONFIG.rateLimit.presets) {
+        return null;
+    }
+    return CONFIG.rateLimit.presets[presetKey] || null;
+}
+
+function syncPresetControls(selectedKey) {
+    const presetInputs = document.querySelectorAll('input[name="gpsPreset"]');
+    presetInputs.forEach((input) => {
+        const option = input.closest('.preset-option');
+        const isSelected = input.value === selectedKey;
+        input.checked = isSelected;
+        if (option) {
+            option.classList.toggle('active', isSelected);
+        }
+    });
+}
+
+function initializeReadyControls() {
+    const readyBtn = document.getElementById('readyToggle');
+    if (!readyBtn) {
+        return;
+    }
+    
+    readyBtn.addEventListener('click', () => {
+        setReadyState(!AppState.isReady);
+    });
+    
+    updateReadyUI();
+}
+
+function setReadyState(isReady) {
+    if (AppState.isReady === isReady) {
+        return;
+    }
+    
+    AppState.isReady = isReady;
+    updateReadyUI();
+    syncReadyStatus();
+}
+
+function updateReadyUI() {
+    const readyBtn = document.getElementById('readyToggle');
+    const statusText = document.getElementById('readyStatusText');
+    
+    if (readyBtn) {
+        readyBtn.classList.toggle('ready', AppState.isReady);
+        readyBtn.textContent = AppState.isReady ? 'Ready' : "I'm Ready";
+    }
+    
+    if (statusText) {
+        statusText.textContent = AppState.isReady ? 'Status: Ready' : 'Status: Not Ready';
+    }
+}
+
+function syncReadyStatus() {
+    if (!AppState.currentUserId) {
+        return;
+    }
+    
+    if (!AppState.hasLocationEntry) {
+        AppState.pendingReadySync = true;
+        return;
+    }
+    
+    AppState.pendingReadySync = false;
+    if (window.Database && typeof window.Database.updateUserReadyStatus === 'function') {
+        window.Database.updateUserReadyStatus(AppState.currentUserId, AppState.isReady)
+            .catch(error => {
+                console.error('Error updating ready status:', error);
+            });
+    }
+}
+
+function initializePoiControls() {
+    const form = document.getElementById('poiForm');
+    const list = document.getElementById('poiList');
+    const results = document.getElementById('poiSearchResults');
+    const useCurrentBtn = document.getElementById('poiUseCurrent');
+
+    if (!form || !list) {
+        return;
+    }
+
+    PoiUI.form = form;
+    PoiUI.nameInput = form.querySelector('#poiName');
+    PoiUI.latInput = form.querySelector('#poiLat');
+    PoiUI.lngInput = form.querySelector('#poiLng');
+    PoiUI.searchInput = form.querySelector('#poiSearch');
+    PoiUI.resultsContainer = results;
+    PoiUI.listContainer = list;
+    PoiUI.useCurrentBtn = useCurrentBtn;
+
+    form.addEventListener('submit', handlePoiFormSubmit);
+
+    if (PoiUI.useCurrentBtn) {
+        PoiUI.useCurrentBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+            applyCurrentLocationToPoiForm();
+        });
+    }
+
+    if (PoiUI.searchInput) {
+        PoiUI.searchInput.addEventListener('input', handlePoiSearchInput);
+        
+        // Prevent form submission when pressing Enter in search field
+        PoiUI.searchInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                return false;
+            }
+        });
+    }
+
+    // Preview marker for POI selection
+    // Variable moved to AppState.previewPoiMarker to be globally accessible
+
+    if (PoiUI.resultsContainer) {
+        PoiUI.resultsContainer.addEventListener('click', (event) => {
+            const option = event.target.closest('[data-poi-prediction]');
+            if (!option) {
+                return;
+            }
+            event.preventDefault();
+            const { placeId, description } = option.dataset;
+            console.log('POI Suggestion clicked:', description, placeId);
+            if (placeId) {
+                fetchPoiDetails(placeId, description || option.textContent);
+            }
+        });
+    }
+    
+    // Setup inline confirmation listeners
+    const confirmContainer = document.getElementById('poiConfirmActions');
+    const confirmBtn = document.getElementById('confirmPoiBtn');
+    const cancelBtn = document.getElementById('cancelPoiBtn');
+    
+    if (confirmBtn && cancelBtn) {
+        confirmBtn.addEventListener('click', () => {
+            console.log('POI confirmed via inline action');
+            handlePoiFormSubmit(new Event('submit'));
+            hidePoiConfirmActions();
+        });
+        
+        cancelBtn.addEventListener('click', () => {
+            console.log('POI cancelled via inline action');
+            AppState.poiSelectedPlace = null;
+            PoiUI.form.reset();
+            applyCurrentLocationToPoiForm();
+            if (AppState.previewPoiMarker) {
+                AppState.previewPoiMarker.setMap(null);
+                AppState.previewPoiMarker = null;
+            }
+            hidePoiConfirmActions();
+        });
+    }
+
+    PoiUI.listContainer.addEventListener('click', handlePoiListClick);
+    renderPoiList();
+}
+
+function showPoiConfirmActions(placeName) {
+    const container = document.getElementById('poiConfirmActions');
+    const nameEl = document.getElementById('selectedPoiName');
+    const defaultButtons = document.querySelectorAll('#poiForm > button:not(.poi-action-buttons button)');
+    
+    if (container && nameEl) {
+        nameEl.textContent = placeName;
+        container.style.display = 'flex';
+        
+        // Hide the standard form buttons while confirming
+        defaultButtons.forEach(btn => btn.style.display = 'none');
+    }
+}
+
+function hidePoiConfirmActions() {
+    const container = document.getElementById('poiConfirmActions');
+    const defaultButtons = document.querySelectorAll('#poiForm > button:not(.poi-action-buttons button)');
+    
+    if (container) {
+        container.style.display = 'none';
+        // Restore standard buttons
+        defaultButtons.forEach(btn => btn.style.display = '');
+    }
+}
+
+function populatePoiSelection({ name, lat, lng, address = '', placeId = null }) {
+    if (typeof lat !== 'number' || typeof lng !== 'number') {
+        console.warn('populatePoiSelection: invalid coordinates', lat, lng);
+        return;
+    }
+
+    const resolvedName = name || 'Selected Location';
+    const resolvedAddress = address || '';
+
+    AppState.poiSelectedPlace = {
+        placeId: placeId || null,
+        lat,
+        lng,
+        name: resolvedName,
+        address: resolvedAddress
+    };
+
+    if (PoiUI.nameInput) {
+        PoiUI.nameInput.value = resolvedName;
+    }
+    if (PoiUI.latInput) {
+        PoiUI.latInput.value = lat.toFixed(6);
+    }
+    if (PoiUI.lngInput) {
+        PoiUI.lngInput.value = lng.toFixed(6);
+    }
+
+    if (window.Maps && typeof window.Maps.centerMapOnLocation === 'function') {
+        window.Maps.centerMapOnLocation(lat, lng, 18);
+    }
+
+    const mapInstance = window.Maps ? window.Maps.getMapInstance() : null;
+    if (mapInstance && google && google.maps) {
+        if (AppState.previewPoiMarker) {
+            AppState.previewPoiMarker.setMap(null);
+        }
+
+        setTimeout(() => {
+            const nextMapInstance = window.Maps ? window.Maps.getMapInstance() : null;
+            if (nextMapInstance && google && google.maps) {
+                AppState.previewPoiMarker = new google.maps.Marker({
+                    map: nextMapInstance,
+                    position: { lat, lng },
+                    title: resolvedName,
+                    animation: google.maps.Animation.BOUNCE,
+                    optimized: false,
+                    zIndex: 999999999
+                });
+            }
+        }, 100);
+    }
+
+    showPoiConfirmActions(resolvedName);
+}
+
+// Removed modal functions as they are replaced by inline actions
+
+function handlePoiSnapshot(poiId, poiData) {
+    if (!poiId || !poiData) {
+        console.warn('handlePoiSnapshot: Missing poiId or poiData', { poiId, poiData });
+        return;
+    }
+
+    // Ensure coordinates are parsed as floats
+    const lat = parseFloat(poiData.lat);
+    const lng = parseFloat(poiData.lng);
+
+    if (Number.isNaN(lat) || Number.isNaN(lng)) {
+        console.warn('handlePoiSnapshot: Invalid coordinates', { poiId, rawLat: poiData.lat, rawLng: poiData.lng });
+        return;
+    }
+
+    const normalized = {
+        ...poiData,
+        id: poiId,
+        lat: lat,
+        lng: lng
+    };
+
+    AppState.sessionPois.set(poiId, normalized);
+    if (normalized.creatorId === AppState.currentUserId) {
+        AppState.ownPoiIds.add(poiId);
+    }
+
+    console.log('POI snapshot received & parsed:', poiId, normalized.name, normalized.lat, normalized.lng);
+    
+    // Try to add marker, will retry if map not ready
+    if (window.Maps) {
+        window.Maps.upsertPoiMarker(normalized);
+    }
+    renderPoiList();
+}
+
+function handlePoiRemoval(poiId) {
+    AppState.sessionPois.delete(poiId);
+    AppState.ownPoiIds.delete(poiId);
+    window.Maps.removePoiMarker(poiId);
+    renderPoiList();
+}
+
+function handlePoiListClick(event) {
+    const actionBtn = event.target.closest('[data-poi-action]');
+    if (!actionBtn) {
+        return;
+    }
+
+    const poiId = actionBtn.dataset.poiId;
+    if (!poiId) {
+        return;
+    }
+
+    const action = actionBtn.dataset.poiAction;
+    if (action === 'focus') {
+        focusPoiOnMap(poiId);
+    } else if (action === 'remove') {
+        removePoiById(poiId);
+    }
+}
+
+function focusPoiOnMap(poiId) {
+    const poi = AppState.sessionPois.get(poiId);
+    if (!poi) {
+        return;
+    }
+    window.Maps.centerMapOnLocation(poi.lat, poi.lng, 16);
+}
+
+async function removePoiById(poiId) {
+    if (!AppState.ownPoiIds.has(poiId)) {
+        return;
+    }
+
+    try {
+        await window.Database.removeSessionPoi(poiId);
+        handlePoiRemoval(poiId);
+    } catch (error) {
+        console.error('Failed to remove POI:', error);
+        showError('Unable to remove this place right now.');
+    }
+}
+
+function renderPoiList() {
+    if (!PoiUI.listContainer) {
+        return;
+    }
+
+    if (AppState.sessionPois.size === 0) {
+        PoiUI.listContainer.innerHTML = '<p class="empty-state">No session points of interest yet</p>';
+        return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    const sorted = Array.from(AppState.sessionPois.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+    sorted.forEach((poi) => {
+        const isOwner = poi.creatorId === AppState.currentUserId;
+        const item = document.createElement('div');
+        item.className = 'poi-item';
+
+        const metaText = poi.address ?
+            escapeHtml(poi.address) :
+            `Lat ${poi.lat.toFixed(4)}, Lng ${poi.lng.toFixed(4)}`;
+
+        item.innerHTML = `
+            <div class="poi-item-main">
+                <div class="poi-item-text">
+                    <div class="poi-item-name">${escapeHtml(poi.name || 'Shared place')}</div>
+                    <div class="poi-item-meta">${metaText}</div>
+                    <div class="poi-item-creator">Shared by ${escapeHtml(poi.creatorName || 'Guest')}</div>
+                </div>
+                <div class="poi-item-actions">
+                    <button type="button" class="btn-tertiary" data-poi-action="focus" data-poi-id="${poi.id}">View</button>
+                    ${isOwner ? `<button type="button" class="btn-tertiary danger" data-poi-action="remove" data-poi-id="${poi.id}">Remove</button>` : ''}
+                </div>
+            </div>
+        `;
+
+        fragment.appendChild(item);
+    });
+
+    PoiUI.listContainer.innerHTML = '';
+    PoiUI.listContainer.appendChild(fragment);
+}
+
+async function handlePoiFormSubmit(event) {
+    event.preventDefault();
+
+    if (!AppState.currentUserId) {
+        showError('Please wait for authentication to complete.');
+        return;
+    }
+
+    const name = PoiUI.nameInput ? PoiUI.nameInput.value.trim() : '';
+    const lat = PoiUI.latInput ? parseFloat(PoiUI.latInput.value) : NaN;
+    const lng = PoiUI.lngInput ? parseFloat(PoiUI.lngInput.value) : NaN;
+
+    if (!name) {
+        showError('Give the point of interest a name.');
+        return;
+    }
+
+    if (Number.isNaN(lat) || Number.isNaN(lng)) {
+        showError('Enter valid latitude and longitude values.');
+        return;
+    }
+
+    const poiId = generatePoiId();
+    const payload = {
+        id: poiId,
+        name,
+        lat,
+        lng,
+        creatorId: AppState.currentUserId,
+        creatorName: AppState.profile ? AppState.profile.username : 'Guest',
+        createdAt: Date.now(),
+        placeId: AppState.poiSelectedPlace ? AppState.poiSelectedPlace.placeId : null,
+        address: AppState.poiSelectedPlace ? AppState.poiSelectedPlace.address : (PoiUI.searchInput ? PoiUI.searchInput.value.trim() : ''),
+        source: AppState.poiSelectedPlace ? 'places' : 'manual'
+    };
+
+    setPoiFormLoading(true);
+    try {
+        await window.Database.writeSessionPoi(AppState.currentUserId, poiId, payload);
+        AppState.sessionPois.set(poiId, payload);
+        AppState.ownPoiIds.add(poiId);
+        window.Maps.upsertPoiMarker(payload);
+        renderPoiList();
+        AppState.poiSelectedPlace = null;
+        PoiUI.form.reset();
+        applyCurrentLocationToPoiForm();
+        
+        // Clear preview marker on success
+        if (AppState.previewPoiMarker) {
+            AppState.previewPoiMarker.setMap(null);
+            AppState.previewPoiMarker = null;
+        }
+        
+        renderPoiPredictions([]);
+    } catch (error) {
+        console.error('Error sharing POI:', error);
+        showError('Unable to share this place right now. Please try again.');
+    } finally {
+        setPoiFormLoading(false);
+    }
+}
+
+function handlePoiSearchInput(event) {
+    const query = event.target.value.trim();
+    if (AppState.poiSearchTimeout) {
+        clearTimeout(AppState.poiSearchTimeout);
+    }
+
+    if (query.length < POI_PREDICTION_MIN_CHARS) {
+        renderPoiPredictions([]);
+        return;
+    }
+
+    AppState.poiSearchTimeout = setTimeout(() => {
+        requestPlacePredictions(query);
+    }, POI_PREDICTION_DEBOUNCE);
+}
+
+function ensurePlacesServices() {
+    if (typeof google === 'undefined' || !google.maps || !google.maps.places) {
+        return null;
+    }
+
+    if (!AppState.poiServices.autocomplete) {
+        AppState.poiServices.autocomplete = new google.maps.places.AutocompleteService();
+    }
+
+    if (!AppState.poiServices.places) {
+        const mapInstance = window.Maps.getMapInstance();
+        // Use map instance if available, otherwise a detached div to prevent map container clearing
+        AppState.poiServices.places = new google.maps.places.PlacesService(mapInstance || document.createElement('div'));
+    }
+
+    if (!AppState.poiServices.sessionToken) {
+        AppState.poiServices.sessionToken = new google.maps.places.AutocompleteSessionToken();
+    }
+
+    return AppState.poiServices;
+}
+
+/**
+ * Handle map click to add POI
+ * Uses reverse geocoding to identify clicked location
+ */
+function handleMapClick(lat, lng) {
+    console.log('Map clicked at:', lat, lng);
+    
+    // Close any open Google Maps InfoWindows first to prevent z-index conflicts
+    const mapInstance = window.Maps.getMapInstance();
+    if (mapInstance) {
+        // InfoWindows are managed by Google Maps, we can't directly close them,
+        // but we can ensure our marker appears by using a very high z-index
+        // and potentially creating it after a small delay
+    }
+    
+    // Use reverse geocoding directly (more reliable than nearbySearch)
+    handleMapClickFallback(lat, lng);
+}
+
+/**
+ * Fallback for map click when no place is found via nearbySearch
+ * Uses reverse geocoding to get address
+ */
+function handleMapClickFallback(lat, lng) {
+    console.log('Using reverse geocoding fallback for:', lat, lng);
+    
+    try {
+        const geocoder = new google.maps.Geocoder();
+        geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+            console.log('Geocoder callback:', status, results);
+            
+            if (status === google.maps.GeocoderStatus.OK && results && results.length > 0) {
+                const result = results[0];
+                console.log('Full Geocoding Result:', JSON.stringify(result, null, 2)); // DEBUG LOG
+                
+                const address = result.formatted_address;
+                const placeId = result.place_id || null;
+                
+                // Try to extract a meaningful name from the address components
+                let name = ''; // Initialize as empty
+                
+                // STRATEGY 1: Check if the result itself is a point of interest (has a name)
+                // Note: Reverse geocoding rarely returns the 'name' property directly unless it matched a place ID.
+                // We need to rely on address components or separate Place Details call.
+                
+                // STRATEGY 2: Look for 'establishment' or 'point_of_interest' in address components
+                // This is often where the place name hides in reverse geocoding
+                if (!name && result.address_components) {
+                    const poiComponent = result.address_components.find(comp => 
+                        comp.types.includes('point_of_interest') || 
+                        comp.types.includes('establishment') ||
+                        comp.types.includes('premise')
+                    );
+                    if (poiComponent) {
+                        name = poiComponent.long_name;
+                        console.log('Extracted name from POI component:', name);
+                    }
+                }
+
+                // STRATEGY 3: Fallback to Route/Street Name
+                if (!name && result.address_components) {
+                     const routeComponent = result.address_components.find(comp => comp.types.includes('route'));
+                     if (routeComponent) {
+                         name = routeComponent.long_name;
+                         console.log('Extracted name from Route component:', name);
+                     }
+                }
+                
+                // STRATEGY 4: Fallback to first part of formatted address
+                if (!name) {
+                    name = address.split(',')[0];
+                    console.log('Extracted name from address split:', name);
+                }
+                
+                // Final fallback
+                name = name || 'Selected Location';
+                
+                console.log('Geocoded location:', name, address);
+                
+                if (placeId) {
+                    populatePoiFromPlaceId(placeId, name, address, lat, lng);
+                } else {
+                    populatePoiSelection({
+                        name,
+                        lat,
+                        lng,
+                        address
+                    });
+                }
+            } else {
+                console.warn('Reverse geocoding failed:', status);
+                // Even if geocoding fails, still allow adding the location
+                const fallbackName = `Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+                populatePoiSelection({
+                    name: fallbackName,
+                    lat,
+                    lng,
+                    address: ''
+                });
+            }
+        });
+    } catch (error) {
+        console.error('Error in handleMapClickFallback:', error);
+        showError('Could not identify location. Please try searching instead.');
+    }
+}
+
+// Make handleMapClick available globally for map click listener
+window.handleMapClick = handleMapClick;
+
+function populatePoiFromPlaceId(placeId, fallbackName, fallbackAddress, lat, lng) {
+    if (!placeId) {
+        populatePoiSelection({
+            name: fallbackName,
+            lat,
+            lng,
+            address: fallbackAddress || ''
+        });
+        return;
+    }
+
+    fetchPoiDetails(placeId, fallbackName || fallbackAddress || '', {
+        fallbackLat: lat,
+        fallbackLng: lng,
+        fallbackAddress: fallbackAddress || ''
+    });
+}
+
+function requestPlacePredictions(query) {
+    const services = ensurePlacesServices();
+    if (!services || !services.autocomplete) {
+        return;
+    }
+
+    const request = {
+        input: query,
+        sessionToken: services.sessionToken,
+        types: ['establishment', 'geocode']
+    };
+
+    if (AppState.currentLocation && typeof google !== 'undefined') {
+        request.locationBias = {
+            center: new google.maps.LatLng(AppState.currentLocation.lat, AppState.currentLocation.lng),
+            radius: 5000
+        };
+    }
+
+    services.autocomplete.getPlacePredictions(request, (predictions, status) => {
+        if (status !== google.maps.places.PlacesServiceStatus.OK || !predictions) {
+            renderPoiPredictions([]);
+            return;
+        }
+
+        renderPoiPredictions(predictions.slice(0, MAX_POI_RESULTS));
+    });
+}
+
+function renderPoiPredictions(predictions) {
+    if (!PoiUI.resultsContainer) {
+        return;
+    }
+
+    if (!predictions || !predictions.length) {
+        PoiUI.resultsContainer.innerHTML = '';
+        PoiUI.resultsContainer.classList.remove('visible');
+        return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    predictions.forEach((prediction) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'poi-suggestion';
+        button.textContent = prediction.description;
+        button.dataset.placeId = prediction.place_id;
+        button.dataset.description = prediction.description;
+        button.setAttribute('data-poi-prediction', 'true');
+        fragment.appendChild(button);
+    });
+
+    PoiUI.resultsContainer.innerHTML = '';
+    PoiUI.resultsContainer.appendChild(fragment);
+    PoiUI.resultsContainer.classList.add('visible');
+}
+
+function fetchPoiDetails(placeId, fallbackDescription = '', options = {}) {
+    const services = ensurePlacesServices();
+    if (!services || !services.places) {
+        return;
+    }
+
+    services.places.getDetails({
+        placeId,
+        fields: ['name', 'geometry.location', 'formatted_address'],
+        sessionToken: services.sessionToken
+    }, (place, status) => {
+        if (
+            status !== google.maps.places.PlacesServiceStatus.OK ||
+            !place ||
+            !place.geometry ||
+            !place.geometry.location
+        ) {
+            console.warn('Place details unavailable, using fallback data:', status);
+
+            if (
+                typeof options.fallbackLat === 'number' &&
+                typeof options.fallbackLng === 'number'
+            ) {
+                populatePoiSelection({
+                    name: fallbackDescription || 'Selected Location',
+                    lat: options.fallbackLat,
+                    lng: options.fallbackLng,
+                    address: options.fallbackAddress || '',
+                    placeId: null
+                });
+            } else {
+                showError('Unable to load place details right now.');
+            }
+            return;
+        }
+
+        const lat = place.geometry.location.lat();
+        const lng = place.geometry.location.lng();
+        const resolvedName = place.name || fallbackDescription || 'Selected Location';
+        const resolvedAddress = place.formatted_address || options.fallbackAddress || fallbackDescription || '';
+
+        populatePoiSelection({
+            name: resolvedName,
+            lat,
+            lng,
+            address: resolvedAddress,
+            placeId
+        });
+
+        renderPoiPredictions([]);
+        AppState.poiServices.sessionToken = new google.maps.places.AutocompleteSessionToken();
+    });
+}
+
+function applyCurrentLocationToPoiForm() {
+    if (!AppState.currentLocation) {
+        return;
+    }
+
+    if (PoiUI.latInput && !PoiUI.latInput.value) {
+        PoiUI.latInput.value = AppState.currentLocation.lat.toFixed(6);
+    }
+
+    if (PoiUI.lngInput && !PoiUI.lngInput.value) {
+        PoiUI.lngInput.value = AppState.currentLocation.lng.toFixed(6);
+    }
+}
+
+function setPoiFormLoading(isLoading) {
+    if (!PoiUI.form) {
+        return;
+    }
+    PoiUI.form.classList.toggle('loading', !!isLoading);
+    const submitBtn = PoiUI.form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+        submitBtn.disabled = !!isLoading;
+    }
+}
+
+function generatePoiId() {
+    return `poi_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+}
+
+/**
+ * Update current user marker on map
+ */
+function updateCurrentUserMarker(lat, lng) {
+    const avatar = AppState.profile && AppState.profile.avatar ? AppState.profile.avatar : DEFAULT_AVATAR;
+    const label = AppState.profile && AppState.profile.username ? AppState.profile.username : 'You';
+    window.Maps.updateCurrentUserMarker(lat, lng, { avatar, label });
+}
+
+/**
+ * Update user marker on map
+ */
+function updateUserMarker(userId, lat, lng) {
+    const user = AppState.otherUsers.get(userId);
+    const avatar = user && user.avatar ? user.avatar : DEFAULT_AVATAR;
+    const label = user && user.username ? user.username : `User: ${userId.substring(0, 6)}...`;
+    window.Maps.updateUserMarker(userId, lat, lng, { avatar, label });
+}
+
+/**
+ * Calculate distances to all other users
+ */
+function calculateDistances() {
+    if (!AppState.currentLocation || AppState.otherUsers.size === 0) {
+        updateDistancesList();
+        return;
+    }
+    
+    AppState.distances.clear();
+    
+    AppState.otherUsers.forEach((user, userId) => {
+        const distance = window.DistanceCalculator.haversineDistance(
+            AppState.currentLocation.lat,
+            AppState.currentLocation.lng,
+            user.lat,
+            user.lng
+        );
+        
+        if (distance !== null) {
+            AppState.distances.set(userId, distance);
+        }
+    });
+    
+    updateDistancesList();
+}
+
+/**
+ * Update users list UI
+ */
+function updateUsersList() {
+    const usersList = document.getElementById('usersList');
+    if (!usersList) return;
+    
+    if (AppState.otherUsers.size === 0) {
+        usersList.innerHTML = '<p class="empty-state">No other users connected</p>';
+        return;
+    }
+    
+    usersList.innerHTML = '';
+    
+    // Sort users by most recent update
+    const sortedUsers = Array.from(AppState.otherUsers.entries())
+        .sort((a, b) => b[1].timestamp - a[1].timestamp);
+    
+    sortedUsers.forEach(([userId, user]) => {
+        const userItem = document.createElement('div');
+        userItem.className = 'user-item';
+        
+        const timeAgo = Math.floor((Date.now() - user.timestamp) / 1000);
+        const timeText = timeAgo < 60 ? `${timeAgo}s ago` : 
+                        timeAgo < 3600 ? `${Math.floor(timeAgo / 60)}m ago` :
+                        `${Math.floor(timeAgo / 3600)}h ago`;
+        const readyClass = user.ready ? 'ready-badge ready' : 'ready-badge';
+        const readyText = user.ready ? 'Ready' : 'Not Ready';
+        const avatar = user.avatar || DEFAULT_AVATAR;
+        const displayName = user.username ? escapeHtml(user.username) : `${userId.substring(0, 6)}...`;
+        const shortId = userId.substring(0, 8) + '...';
+        
+        userItem.innerHTML = `
+            <div class="user-item-header">
+                <div class="user-identity">
+                    <span class="user-avatar-pill">${avatar}</span>
+                    <div class="user-identity-text">
+                        <span class="user-display-name">${displayName}</span>
+                        <span class="user-item-id">${shortId}</span>
+                    </div>
+                </div>
+                <div class="user-meta">
+                    <span class="${readyClass}">${readyText}</span>
+                    <span class="user-item-time">${timeText}</span>
+                </div>
+            </div>
+            <div class="user-item-location">
+                Lat: ${user.lat.toFixed(6)}, Lng: ${user.lng.toFixed(6)}
+            </div>
+        `;
+        
+        usersList.appendChild(userItem);
+    });
+}
+
+/**
+ * Update distances list UI
+ */
+function updateDistancesList() {
+    const distancesList = document.getElementById('distancesList');
+    if (!distancesList) return;
+    
+    if (AppState.distances.size === 0) {
+        distancesList.innerHTML = '<p class="empty-state">Calculate distances when users connect</p>';
+        return;
+    }
+    
+    distancesList.innerHTML = '';
+    
+    // Sort distances (closest first)
+    const sortedDistances = Array.from(AppState.distances.entries())
+        .sort((a, b) => a[1] - b[1]);
+    
+    sortedDistances.forEach(([userId, distance], index) => {
+        const distanceItem = document.createElement('div');
+        distanceItem.className = 'distance-item' + (index === 0 ? ' closest' : '');
+        
+        const formatted = window.DistanceCalculator.formatDistance(distance);
+        
+        distanceItem.innerHTML = `
+            <div class="distance-item-header">
+                <span class="distance-item-users">You ↔ ${userId.substring(0, 8)}...</span>
+            </div>
+            <div>
+                <span class="distance-item-value">${formatted.value}</span>
+                <span class="distance-item-unit">${formatted.unit}</span>
+            </div>
+        `;
+        
+        distancesList.appendChild(distanceItem);
+    });
+}
+
+/**
+ * Update status indicator
+ */
+function updateStatus(type, text) {
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    
+    if (statusDot) {
+        statusDot.className = 'status-dot';
+        
+        if (type === 'tracking') {
+            statusDot.classList.add('tracking');
+        } else if (type === 'ready' || type === 'initializing') {
+            statusDot.classList.add('active');
+        } else if (type === 'error') {
+            statusDot.classList.add('error');
+        }
+    }
+    
+    if (statusText) {
+        statusText.textContent = text;
+    }
+}
+
+/**
+ * Show error message to user
+ */
+function showError(message) {
+    // You can enhance this to show a toast notification or modal
+    console.error('Error:', message);
+    updateStatus('error', 'Error occurred');
+    
+    // Optionally show in UI
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'error-message';
+    errorDiv.textContent = message;
+    errorDiv.style.position = 'fixed';
+    errorDiv.style.top = '60px';
+    errorDiv.style.left = '50%';
+    errorDiv.style.transform = 'translateX(-50%)';
+    errorDiv.style.zIndex = '1000';
+    errorDiv.style.maxWidth = '90%';
+    
+    document.body.appendChild(errorDiv);
+    
+    setTimeout(() => {
+        errorDiv.remove();
+    }, 5000);
+}
+
+function escapeHtml(text) {
+    if (typeof text !== 'string') {
+        return '';
+    }
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    };
+    return text.replace(/[&<>"']/g, (char) => map[char]);
+}
+
+/**
+ * Cleanup on page unload
+ */
+window.addEventListener('beforeunload', () => {
+    stopTracking();
+    window.Database.cleanupDatabaseListeners();
+    if (AppState.currentUserId && window.Database && typeof window.Database.removeSessionPoisByCreator === 'function') {
+        window.Database.removeSessionPoisByCreator(AppState.currentUserId).catch((error) => {
+            console.warn('Failed to clean up POIs on unload:', error);
+        });
+    }
+    AppState.unsubscribeFunctions.forEach(unsubscribe => {
+        if (typeof unsubscribe === 'function') {
+            unsubscribe();
+        }
+    });
+});
+
+// Make initApp available globally for Google Maps callback
+window.initApp = initApp;
+

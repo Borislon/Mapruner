@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Location Tracking MVP</title>
+    <link rel="stylesheet" href="assets/css/mockup.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>Location Tracker</h1>
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Initializing...</span>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Map Container -->
+            <div class="map-container">
+                <div id="map" class="map-placeholder">
+                    <div class="map-overlay">
+                        <p>Google Maps will render here</p>
+                        <p class="map-hint">Map markers will appear for each user</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Panel -->
+            <aside class="sidebar">
+                <!-- Current User Section -->
+                <section class="user-section">
+                    <h2>You</h2>
+                    <div class="user-info">
+                        <div class="user-id">ID: <span id="currentUserId">---</span></div>
+                        <div class="user-location">
+                            <div>Lat: <span id="currentLat">---</span></div>
+                            <div>Lng: <span id="currentLng">---</span></div>
+                        </div>
+                    </div>
+                    <button id="toggleTracking" class="btn btn-primary">Start Tracking</button>
+                </section>
+
+                <!-- Other Users Section -->
+                <section class="users-section">
+                    <h2>Other Users</h2>
+                    <div id="usersList" class="users-list">
+                        <p class="empty-state">No other users connected</p>
+                    </div>
+                </section>
+
+                <!-- Distance Section -->
+                <section class="distance-section">
+                    <h2>Distances</h2>
+                    <div id="distancesList" class="distances-list">
+                        <p class="empty-state">Calculate distances when users connect</p>
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script src="assets/js/mockup.js"></script>
+</body>
+</html>
+

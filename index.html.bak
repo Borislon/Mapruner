@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Real-time location tracking MVP - See where your friends are in real-time">
+    <title>Real-Time Location Tracker</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>Location Tracker</h1>
+            <div class="status-indicator">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Initializing...</span>
+            </div>
+            <button id="sidebarToggle" class="sidebar-toggle" aria-label="Toggle sidebar">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Map Container -->
+            <div class="map-container">
+                <div id="map" class="map-placeholder">
+                    <div class="map-overlay">
+                        <div class="loading-spinner"></div>
+                        <p>Loading map...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Panel -->
+            <aside class="sidebar" id="sidebar">
+                <!-- Current User Section -->
+                <section class="user-section">
+                    <h2>You</h2>
+                    <div class="user-info">
+                        <div class="user-id">ID: <span id="currentUserId">---</span></div>
+                        <div class="user-location">
+                            <div>Lat: <span id="currentLat">---</span></div>
+                            <div>Lng: <span id="currentLng">---</span></div>
+                        </div>
+                    </div>
+                    <div class="profile-summary" id="profileSummary">
+                        <div class="profile-main">
+                            <div class="profile-avatar" id="profileAvatarDisplay">🙂</div>
+                            <div class="profile-details">
+                                <div class="profile-name" id="profileNameDisplay">Set your profile</div>
+                                <div class="profile-hint" id="profileHintText">Choose your name & avatar</div>
+                            </div>
+                        </div>
+                        <button type="button" class="profile-settings-btn" id="profileSettingsButton" aria-label="Edit profile">
+                            ⚙
+                        </button>
+                    </div>
+                    <div class="control-group">
+                        <div class="control-label">GPS Refresh</div>
+                        <div class="preset-options" id="gpsPresetOptions">
+                            <label class="preset-option">
+                                <input type="radio" name="gpsPreset" value="fast">
+                                <span>Fast (1-2s)</span>
+                            </label>
+                            <label class="preset-option">
+                                <input type="radio" name="gpsPreset" value="medium">
+                                <span>Medium (3-5s)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button id="toggleTracking" class="btn btn-primary">Start Tracking</button>
+                    <button id="readyToggle" class="btn btn-secondary" type="button">I'm Ready</button>
+                    <div class="ready-status-text" id="readyStatusText">Status: Not Ready</div>
+                </section>
+
+                <!-- Session POIs Section -->
+                <section class="poi-section">
+                    <h2>Session Points of Interest</h2>
+                    <form id="poiForm" class="poi-form">
+                        <label class="poi-label" for="poiName">Name</label>
+                        <input type="text" id="poiName" placeholder="Coffee stop, meetup point..." maxlength="64" required>
+
+                        <label class="poi-label" for="poiSearch">Search (optional)</label>
+                        <div class="poi-search-wrapper">
+                            <input type="text" id="poiSearch" placeholder="Search via Google Places">
+                        <div id="poiSearchResults" class="poi-search-results" aria-live="polite"></div>
+                        </div>
+
+                        <!-- Inline Confirmation Actions (Hidden by default) -->
+                        <div id="poiConfirmActions" class="poi-confirm-actions" style="display: none;">
+                            <div class="selected-poi-info">
+                                <strong>Selected:</strong> <span id="selectedPoiName"></span>
+                            </div>
+                            <div class="poi-action-buttons">
+                                <button type="button" class="btn btn-secondary" id="cancelPoiBtn">Cancel</button>
+                                <button type="button" class="btn btn-primary" id="confirmPoiBtn">Add Place</button>
+                            </div>
+                        </div>
+                        
+                        <div class="poi-coordinates">
+                            <div>
+                                <label class="poi-label" for="poiLat">Latitude</label>
+                                <input type="number" id="poiLat" step="0.000001" placeholder="e.g. 37.7749" required>
+                            </div>
+                            <div>
+                                <label class="poi-label" for="poiLng">Longitude</label>
+                                <input type="number" id="poiLng" step="0.000001" placeholder="-122.4194" required>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-tertiary" id="poiUseCurrent">Use current location</button>
+                        <button type="submit" class="btn btn-primary">Share point</button>
+                    </form>
+                    <div id="poiList" class="poi-list">
+                        <p class="empty-state">No session points of interest yet</p>
+                    </div>
+                </section>
+
+                <!-- Other Users Section -->
+                <section class="users-section">
+                    <h2>Other Users</h2>
+                    <div id="usersList" class="users-list">
+                        <p class="empty-state">No other users connected</p>
+                    </div>
+                </section>
+
+                <!-- Distance Section -->
+                <section class="distance-section">
+                    <h2>Distances</h2>
+                    <div id="distancesList" class="distances-list">
+                        <p class="empty-state">Calculate distances when users connect</p>
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Profile Modal -->
+    <div class="modal-overlay" id="profileModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+            <div class="modal-header">
+                <h2 id="profileModalTitle">Welcome!</h2>
+                <p class="modal-subtitle">Pick a display name and avatar before joining the map.</p>
+            </div>
+            <form id="profileForm" class="modal-form">
+                <label for="profileName" class="modal-label">Display Name</label>
+                <input type="text" id="profileName" name="profileName" maxlength="24" placeholder="e.g. Explorer" required>
+                
+                <div class="modal-label">Choose an Avatar</div>
+                <div class="avatar-grid" id="avatarGrid">
+                    <button type="button" class="avatar-option" data-avatar="🙂">🙂</button>
+                    <button type="button" class="avatar-option" data-avatar="😎">😎</button>
+                    <button type="button" class="avatar-option" data-avatar="🤠">🤠</button>
+                    <button type="button" class="avatar-option" data-avatar="😺">😺</button>
+                    <button type="button" class="avatar-option" data-avatar="🐼">🐼</button>
+                    <button type="button" class="avatar-option" data-avatar="🚀">🚀</button>
+                    <button type="button" class="avatar-option" data-avatar="🌟">🌟</button>
+                    <button type="button" class="avatar-option" data-avatar="🧭">🧭</button>
+                </div>
+                
+                <button type="submit" class="btn btn-primary modal-submit" id="profileSubmit" disabled>Continue</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal for POI removed -->
+
+    <!-- Load Configuration -->
+    <script src="config/config.js"></script>
+    <script>
+        // Check if config is loaded
+        if (typeof CONFIG === 'undefined') {
+            console.error('Config file not found! Please copy config/config.example.js to config/config.js and add your API keys.');
+            document.getElementById('statusText').textContent = 'Config Error';
+        }
+    </script>
+
+    <!-- Application Scripts (load first) -->
+    <script src="assets/js/distance.js"></script>
+    <script src="assets/js/firebase-config.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/database.js"></script>
+    <script src="assets/js/geolocation.js"></script>
+    <script src="assets/js/maps.js"></script>
+    <script src="assets/js/app.js"></script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Load Firebase SDK modules
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { initializeAuth, getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getDatabase } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+        
+        // Initialize Firebase when config is available
+        function initFirebase() {
+            if (typeof CONFIG === 'undefined' || !CONFIG.firebase) {
+                console.error('Firebase config not available');
+                return;
+            }
+            
+            try {
+                const app = initializeApp(CONFIG.firebase);
+                
+                // Initialize Auth - getAuth should work if app is initialized
+                const auth = getAuth(app);
+                
+                // Initialize Database
+                const db = getDatabase(app);
+                
+                // Make available globally
+                window.firebaseAuth = auth;
+                window.firebaseDb = db;
+                
+                // Notify that Firebase is ready
+                window.firebaseReady = true;
+                if (window.onFirebaseReady) {
+                    window.onFirebaseReady();
+                }
+                
+                // Load Google Maps API after a short delay to ensure scripts are loaded
+                setTimeout(() => {
+                    loadGoogleMaps();
+                }, 100);
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                document.getElementById('statusText').textContent = 'Firebase Error';
+            }
+        }
+        
+        function loadGoogleMaps() {
+            if (typeof CONFIG === 'undefined' || !CONFIG.googleMaps || !CONFIG.googleMaps.apiKey) {
+                console.error('Google Maps API key not configured');
+                return;
+            }
+            
+            // Check if initApp is available
+            if (typeof window.initApp !== 'function') {
+                console.error('initApp function not found. Scripts may not be loaded.');
+                return;
+            }
+            
+            const mapsScript = document.createElement('script');
+            mapsScript.src = `https://maps.googleapis.com/maps/api/js?key=${CONFIG.googleMaps.apiKey}&loading=async&libraries=marker,places&callback=initApp`;
+            mapsScript.async = true;
+            mapsScript.defer = true;
+            mapsScript.onerror = () => {
+                console.error('Failed to load Google Maps API');
+                document.getElementById('statusText').textContent = 'Maps Error';
+            };
+            document.head.appendChild(mapsScript);
+        }
+        
+        // Wait for config and scripts to load, then initialize Firebase
+        function waitAndInit() {
+            if (typeof CONFIG !== 'undefined' && typeof window.initApp === 'function') {
+                initFirebase();
+            } else {
+                setTimeout(waitAndInit, 50);
+            }
+        }
+        
+        // Start waiting after DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', waitAndInit);
+        } else {
+            waitAndInit();
+        }
+    </script>
+</body>
+</html>
+
