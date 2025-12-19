@@ -1,5 +1,4 @@
-# Configuration files with sensitive data
-config/config.js
+
 
 # OS files
 .DS_Store
