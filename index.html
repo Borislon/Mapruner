@@ -75,6 +75,18 @@
                     <button id="toggleTracking" class="btn btn-primary">Start Tracking</button>
                     <button id="readyToggle" class="btn btn-secondary" type="button">I'm Ready</button>
                     <div class="ready-status-text" id="readyStatusText">Status: Not Ready</div>
+                    
+                    <!-- Game Session Buttons -->
+                    <div class="game-session-buttons">
+                        <button id="createGameBtn" class="btn btn-game create" type="button">
+                            <span class="game-btn-icon">🎮</span>
+                            Create Game
+                        </button>
+                        <button id="joinGameBtn" class="btn btn-game join" type="button">
+                            <span class="game-btn-icon">🔗</span>
+                            Join Game
+                        </button>
+                    </div>
                 </section>
 
                 <!-- Session POIs Section -->
@@ -202,6 +214,99 @@
         </div>
     </div>
 
+    <!-- Game Lobby Modal -->
+    <div class="modal-overlay" id="gameLobbyModal" aria-hidden="true">
+        <div class="modal-card game-lobby-modal" role="dialog" aria-modal="true" aria-labelledby="gameLobbyTitle">
+            <div class="modal-header">
+                <h2 id="gameLobbyTitle">🎮 Game Lobby</h2>
+                <button type="button" class="modal-close-btn" id="closeLobbyBtn" aria-label="Close lobby">✕</button>
+            </div>
+            
+            <!-- Room Code Section -->
+            <div class="room-code-section">
+                <div class="room-code-label">Room Code</div>
+                <div class="room-code-display">
+                    <span id="roomCodeText">------</span>
+                    <button type="button" class="copy-code-btn" id="copyCodeBtn" title="Copy code">📋</button>
+                </div>
+                <p class="room-code-hint">Share this code with friends to join</p>
+            </div>
+            
+            <!-- Players List -->
+            <div class="lobby-players-section">
+                <h3>Players <span class="player-count" id="playerCount">(0/8)</span></h3>
+                <div class="lobby-players-list" id="lobbyPlayersList">
+                    <p class="empty-state">Waiting for players...</p>
+                </div>
+            </div>
+            
+            <!-- Lobby Actions -->
+            <div class="lobby-actions">
+                <button type="button" class="btn btn-secondary" id="lobbyReadyBtn">I'm Ready</button>
+                <button type="button" class="btn btn-danger" id="leaveGameBtn">Leave Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Join Game Modal -->
+    <div class="modal-overlay" id="joinGameModal" aria-hidden="true">
+        <div class="modal-card join-game-modal" role="dialog" aria-modal="true" aria-labelledby="joinGameTitle">
+            <div class="modal-header">
+                <h2 id="joinGameTitle">🔗 Join Game</h2>
+                <p class="modal-subtitle">Enter the room code to join</p>
+            </div>
+            
+            <form id="joinGameForm" class="modal-form">
+                <label for="joinCodeInput" class="modal-label">Room Code</label>
+                <input type="text" id="joinCodeInput" name="roomCode" maxlength="6" placeholder="Enter 6-digit code" required autocomplete="off" style="text-transform: uppercase; letter-spacing: 0.3em; text-align: center; font-size: 1.5rem; font-weight: bold;">
+                
+                <div class="join-error" id="joinError" style="display: none;"></div>
+                
+                <div class="join-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelJoinBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="joinSubmitBtn">Join Game</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Game Choice Modal (shown after login) -->
+    <div class="modal-overlay" id="gameChoiceModal" aria-hidden="true">
+        <div class="modal-card game-choice-modal" role="dialog" aria-modal="true" aria-labelledby="gameChoiceTitle">
+            <div class="game-choice-header">
+                <div class="game-choice-icon">🎯</div>
+                <h2 id="gameChoiceTitle">Ready to Play?</h2>
+                <p class="game-choice-subtitle">Choose how you want to start your adventure</p>
+            </div>
+            
+            <div class="game-choice-options">
+                <button type="button" class="game-choice-btn create" id="gameChoiceCreate">
+                    <div class="game-choice-btn-icon">🎮</div>
+                    <div class="game-choice-btn-text">
+                        <span class="game-choice-btn-title">Create Game</span>
+                        <span class="game-choice-btn-desc">Start a new game and invite friends</span>
+                    </div>
+                </button>
+                
+                <div class="game-choice-divider">
+                    <span>or</span>
+                </div>
+                
+                <button type="button" class="game-choice-btn join" id="gameChoiceJoin">
+                    <div class="game-choice-btn-icon">🔗</div>
+                    <div class="game-choice-btn-text">
+                        <span class="game-choice-btn-title">Join Game</span>
+                        <span class="game-choice-btn-desc">Enter a code to join existing game</span>
+                    </div>
+                </button>
+            </div>
+            
+            <div class="game-choice-footer">
+                <button type="button" class="btn btn-ghost" id="gameChoiceSkip">Skip for now</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Load Configuration -->
     <script src="config/config.js"></script>
     <script>
@@ -213,14 +318,16 @@
     </script>
 
     <!-- Application Scripts (load first) -->
-    <script src="assets/js/distance.js"></script>
-    <script src="assets/js/firebase-config.js"></script>
-    <script src="assets/js/auth.js"></script>
-    <script src="assets/js/user-auth.js"></script>
-    <script src="assets/js/database.js"></script>
-    <script src="assets/js/geolocation.js"></script>
-    <script src="assets/js/maps.js"></script>
-    <script src="assets/js/app.js"></script>
+    <script src="assets/js/distance.js?v=6"></script>
+    <script src="assets/js/firebase-config.js?v=6"></script>
+    <script src="assets/js/auth.js?v=6"></script>
+    <script src="assets/js/user-auth.js?v=6"></script>
+    <script src="assets/js/database.js?v=6"></script>
+    <script src="assets/js/geolocation.js?v=6"></script>
+    <script src="assets/js/maps.js?v=6"></script>
+    <script src="assets/js/game-manager.js?v=7"></script>
+    <script src="assets/js/game-session.js?v=7"></script>
+    <script src="assets/js/app.js?v=7"></script>
 
     <!-- Firebase SDK -->
     <script type="module">

@@ -25,6 +25,7 @@ function getMinUpdateInterval() {
 
 /**
  * Request location permission and get current position
+ * Uses a two-stage approach: first tries fast/cached, then high accuracy
  * @param {Function} successCallback - Callback with position data
  * @param {Function} errorCallback - Callback with error
  * @returns {Promise<Object>} Position object
@@ -37,12 +38,21 @@ function getCurrentPosition(successCallback, errorCallback) {
     }
     
     return new Promise((resolve, reject) => {
-        const options = {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0
+        // First try: fast/cached position (low accuracy, allows cached)
+        const fastOptions = {
+            enableHighAccuracy: false,
+            timeout: 5000,
+            maximumAge: 60000 // Accept positions up to 1 minute old
         };
         
+        // Second try: high accuracy with longer timeout
+        const accurateOptions = {
+            enableHighAccuracy: true,
+            timeout: 30000, // 30 seconds for high accuracy
+            maximumAge: 10000
+        };
+        
+        // Try fast first, then accurate
         navigator.geolocation.getCurrentPosition(
             (position) => {
                 const location = {
@@ -55,12 +65,30 @@ function getCurrentPosition(successCallback, errorCallback) {
                 if (successCallback) successCallback(location);
                 resolve(location);
             },
-            (error) => {
-                const errorMessage = getGeolocationErrorMessage(error);
-                if (errorCallback) errorCallback(error, errorMessage);
-                reject(error);
+            (fastError) => {
+                // Fast method failed, try accurate method with longer timeout
+                console.log('Fast geolocation failed, trying high accuracy...');
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const location = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude,
+                            accuracy: position.coords.accuracy,
+                            timestamp: position.timestamp
+                        };
+                        
+                        if (successCallback) successCallback(location);
+                        resolve(location);
+                    },
+                    (error) => {
+                        const errorMessage = getGeolocationErrorMessage(error);
+                        if (errorCallback) errorCallback(error, errorMessage);
+                        reject(error);
+                    },
+                    accurateOptions
+                );
             },
-            options
+            fastOptions
         );
     });
 }
@@ -80,8 +108,8 @@ function watchPosition(successCallback, errorCallback) {
     
     const options = {
         enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 5000 // Accept cached position up to 5 seconds old
+        timeout: 30000, // Increased to 30 seconds to prevent timeout errors
+        maximumAge: 15000 // Accept cached position up to 15 seconds old
     };
     
     watchId = navigator.geolocation.watchPosition(

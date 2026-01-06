@@ -312,6 +312,226 @@ async function listenToSessionPois(onPoiAdded, onPoiChanged, onPoiRemoved) {
     }
 }
 
+// ==================== GAME ROOM FUNCTIONS ====================
+
+/**
+ * Create a new game room
+ * @param {string} roomCode - Unique room code
+ * @param {Object} roomData - Room data including host, players, etc.
+ */
+async function createGameRoom(roomCode, roomData) {
+    if (!roomCode || !roomData) {
+        throw new Error('Invalid parameters for createGameRoom');
+    }
+
+    const db = await resolveDatabaseInstance();
+
+    try {
+        const dbModule = await loadDatabaseModule();
+        const roomRef = dbModule.ref(db, `gameRooms/${roomCode}`);
+        await dbModule.set(roomRef, roomData);
+    } catch (error) {
+        console.error('Error creating game room:', error);
+        throw error;
+    }
+}
+
+/**
+ * Get game room data
+ * @param {string} roomCode - Room code
+ * @returns {Promise<Object|null>} Room data or null if not found
+ */
+async function getGameRoom(roomCode) {
+    if (!roomCode) {
+        return null;
+    }
+
+    const db = await resolveDatabaseInstance();
+
+    try {
+        const dbModule = await loadDatabaseModule();
+        const roomRef = dbModule.ref(db, `gameRooms/${roomCode}`);
+        const snapshot = await dbModule.get(roomRef);
+        
+        if (snapshot.exists()) {
+            return snapshot.val();
+        }
+        return null;
+    } catch (error) {
+        console.error('Error getting game room:', error);
+        throw error;
+    }
+}
+
+/**
+ * Add a player to a game room
+ * @param {string} roomCode - Room code
+ * @param {string} username - Player username
+ * @param {Object} playerData - Player data
+ */
+async function addPlayerToRoom(roomCode, username, playerData) {
+    if (!roomCode || !username || !playerData) {
+        throw new Error('Invalid parameters for addPlayerToRoom');
+    }
+
+    const db = await resolveDatabaseInstance();
+
+    try {
+        const dbModule = await loadDatabaseModule();
+        const playerRef = dbModule.ref(db, `gameRooms/${roomCode}/players/${username}`);
+        await dbModule.set(playerRef, playerData);
+    } catch (error) {
+        console.error('Error adding player to room:', error);
+        throw error;
+    }
+}
+
+/**
+ * Remove a player from a game room
+ * @param {string} roomCode - Room code
+ * @param {string} username - Player username
+ */
+async function removePlayerFromRoom(roomCode, username) {
+    if (!roomCode || !username) {
+        return;
+    }
+
+    const db = await resolveDatabaseInstance();
+
+    try {
+        const dbModule = await loadDatabaseModule();
+        const playerRef = dbModule.ref(db, `gameRooms/${roomCode}/players/${username}`);
+        await dbModule.remove(playerRef);
+    } catch (error) {
+        console.error('Error removing player from room:', error);
+        throw error;
+    }
+}
+
+/**
+ * Update player ready status in a game room
+ * @param {string} roomCode - Room code
+ * @param {string} username - Player username
+ * @param {boolean} isReady - Ready status
+ */
+async function updatePlayerReady(roomCode, username, isReady) {
+    if (!roomCode || !username) {
+        return;
+    }
+
+    const db = await resolveDatabaseInstance();
+
+    try {
+        const dbModule = await loadDatabaseModule();
+        const playerRef = dbModule.ref(db, `gameRooms/${roomCode}/players/${username}`);
+        await dbModule.update(playerRef, {
+            isReady: !!isReady,
+            readyUpdatedAt: Date.now()
+        });
+    } catch (error) {
+        console.error('Error updating player ready status:', error);
+        throw error;
+    }
+}
+
+/**
+ * Delete a game room
+ * @param {string} roomCode - Room code
+ */
+async function deleteGameRoom(roomCode) {
+    if (!roomCode) {
+        return;
+    }
+
+    const db = await resolveDatabaseInstance();
+
+    try {
+        const dbModule = await loadDatabaseModule();
+        const roomRef = dbModule.ref(db, `gameRooms/${roomCode}`);
+        await dbModule.remove(roomRef);
+    } catch (error) {
+        console.error('Error deleting game room:', error);
+        throw error;
+    }
+}
+
+/**
+ * Listen to game room changes
+ * @param {string} roomCode - Room code
+ * @param {Function} onPlayerAdded - Callback when player added
+ * @param {Function} onPlayerChanged - Callback when player changed
+ * @param {Function} onPlayerRemoved - Callback when player removed
+ * @param {Function} onRoomDeleted - Callback when room is deleted
+ * @returns {Promise<Array<Function>>} Array of unsubscribe functions
+ */
+async function listenToGameRoom(roomCode, onPlayerAdded, onPlayerChanged, onPlayerRemoved, onRoomDeleted) {
+    if (!roomCode) {
+        return [];
+    }
+
+    const db = await resolveDatabaseInstance();
+
+    try {
+        const dbModule = await loadDatabaseModule();
+        const playersRef = dbModule.ref(db, `gameRooms/${roomCode}/players`);
+        const roomRef = dbModule.ref(db, `gameRooms/${roomCode}`);
+        const unsubscribes = [];
+
+        // Listen for player additions
+        if (onPlayerAdded) {
+            const unsubAdded = dbModule.onChildAdded(playersRef, (snapshot) => {
+                if (!snapshot.exists()) return;
+                const username = snapshot.key;
+                const data = snapshot.val();
+                if (username && data) {
+                    onPlayerAdded(username, data);
+                }
+            });
+            unsubscribes.push(unsubAdded);
+        }
+
+        // Listen for player changes
+        if (onPlayerChanged) {
+            const unsubChanged = dbModule.onChildChanged(playersRef, (snapshot) => {
+                if (!snapshot.exists()) return;
+                const username = snapshot.key;
+                const data = snapshot.val();
+                if (username && data) {
+                    onPlayerChanged(username, data);
+                }
+            });
+            unsubscribes.push(unsubChanged);
+        }
+
+        // Listen for player removals
+        if (onPlayerRemoved) {
+            const unsubRemoved = dbModule.onChildRemoved(playersRef, (snapshot) => {
+                const username = snapshot.key;
+                if (username) {
+                    onPlayerRemoved(username);
+                }
+            });
+            unsubscribes.push(unsubRemoved);
+        }
+
+        // Listen for room deletion
+        if (onRoomDeleted) {
+            const unsubRoom = dbModule.onValue(roomRef, (snapshot) => {
+                if (!snapshot.exists()) {
+                    onRoomDeleted();
+                }
+            });
+            unsubscribes.push(unsubRoom);
+        }
+
+        unsubscribeFunctions.push(...unsubscribes);
+        return unsubscribes;
+    } catch (error) {
+        console.error('Error setting up game room listeners:', error);
+        throw error;
+    }
+}
+
 // Export to global scope
 window.Database = {
     writeLocation,
@@ -322,6 +542,14 @@ window.Database = {
     writeSessionPoi,
     removeSessionPoi,
     removeSessionPoisByCreator,
-    listenToSessionPois
+    listenToSessionPois,
+    // Game Room functions
+    createGameRoom,
+    getGameRoom,
+    addPlayerToRoom,
+    removePlayerFromRoom,
+    updatePlayerReady,
+    deleteGameRoom,
+    listenToGameRoom
 };
 

@@ -256,6 +256,97 @@ function onAuthSuccess() {
     initializeMapIfNeeded();
     
     updateStatus('ready', 'Ready to track');
+    
+    // Show game choice modal after login
+    showGameChoiceModal();
+}
+
+// ==================== GAME CHOICE MODAL ====================
+
+function showGameChoiceModal() {
+    const modal = document.getElementById('gameChoiceModal');
+    if (modal) {
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+    }
+}
+
+function hideGameChoiceModal() {
+    const modal = document.getElementById('gameChoiceModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+}
+
+function initializeGameChoiceModal() {
+    const createBtn = document.getElementById('gameChoiceCreate');
+    const joinBtn = document.getElementById('gameChoiceJoin');
+    const skipBtn = document.getElementById('gameChoiceSkip');
+    
+    if (createBtn) {
+        createBtn.addEventListener('click', () => {
+            // Hide the choice modal first
+            hideGameChoiceModal();
+            
+            // Try multiple approaches to create game
+            // Approach 1: Call GameSession directly (if available)
+            if (window.GameSession && typeof window.GameSession.createGame === 'function') {
+                console.log('Creating game via GameSession.createGame()');
+                window.GameSession.createGame();
+                return;
+            }
+            
+            // Approach 2: Trigger sidebar button click
+            const sidebarCreateBtn = document.getElementById('createGameBtn');
+            if (sidebarCreateBtn) {
+                console.log('Creating game via sidebar button click');
+                sidebarCreateBtn.click();
+                return;
+            }
+            
+            // Fallback: Show error
+            console.error('Create Game: No method available', {
+                GameSession: window.GameSession,
+                hasCreateGame: window.GameSession ? typeof window.GameSession.createGame : 'N/A',
+                sidebarBtn: sidebarCreateBtn
+            });
+            showError('Game system not ready. Please refresh the page.');
+        });
+    }
+    
+    if (joinBtn) {
+        joinBtn.addEventListener('click', () => {
+            // Hide the choice modal first
+            hideGameChoiceModal();
+            
+            // Try multiple approaches to join game
+            // Approach 1: Call GameSession directly (if available)
+            if (window.GameSession && typeof window.GameSession.showJoinModal === 'function') {
+                console.log('Opening join modal via GameSession.showJoinModal()');
+                window.GameSession.showJoinModal();
+                return;
+            }
+            
+            // Approach 2: Trigger sidebar button click
+            const sidebarJoinBtn = document.getElementById('joinGameBtn');
+            if (sidebarJoinBtn) {
+                console.log('Opening join modal via sidebar button click');
+                sidebarJoinBtn.click();
+                return;
+            }
+            
+            // Fallback: Show error
+            console.error('Join Game: No method available');
+            showError('Game system not ready. Please refresh the page.');
+        });
+    }
+    
+    if (skipBtn) {
+        skipBtn.addEventListener('click', () => {
+            hideGameChoiceModal();
+        });
+    }
 }
 
 function handleLogout() {
@@ -667,6 +758,12 @@ function setupEventListeners() {
     initializeRateLimitControls();
     initializeReadyControls();
     initializePoiControls();
+    initializeGameChoiceModal();
+    
+    // Initialize game session module
+    if (window.GameSession && typeof window.GameSession.init === 'function') {
+        window.GameSession.init();
+    }
 }
 
 function toggleSidebar() {
@@ -1652,12 +1749,91 @@ function escapeHtml(text) {
     return text.replace(/[&<>"']/g, (char) => map[char]);
 }
 
+// ==================== GAME STATUS HANDLING ====================
+
+/**
+ * Handle game started event - called when game transitions to in_progress
+ * @param {string} gameId - The game ID
+ * @param {object} gameData - Full game data from Firebase
+ */
+function onGameStarted(gameId, gameData) {
+    console.log('Game started! Entering play mode...', gameId, gameData);
+    
+    // Update app state to reflect game is active
+    AppState.activeGameId = gameId;
+    AppState.activeGameData = gameData;
+    
+    // Hide any open modals
+    const modals = document.querySelectorAll('.modal-overlay.active');
+    modals.forEach(modal => {
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+    });
+    
+    // Show game status indicator
+    updateStatus('tracking', `Game ${gameId} in progress`);
+    
+    // Start location tracking automatically when game starts
+    if (!AppState.isTracking) {
+        startTracking();
+    }
+    
+    // Dispatch event for other modules (game timer, visibility controller, etc.)
+    window.dispatchEvent(new CustomEvent('gameInProgress', {
+        detail: { gameId, gameData }
+    }));
+    
+    // Show confirmation toast
+    showToast('Game started! You are now playing.', 'success');
+}
+
+/**
+ * Show a toast notification
+ * @param {string} message - Toast message
+ * @param {string} type - 'success' | 'error' | 'info'
+ */
+function showToast(message, type = 'info') {
+    // Check if toast container exists, create if not
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:10000;';
+        document.body.appendChild(container);
+    }
+    
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.style.cssText = 'background:var(--bg-tertiary);color:var(--text-primary);padding:12px 20px;border-radius:8px;margin-bottom:10px;box-shadow:0 4px 12px rgba(0,0,0,0.3);animation:slideIn 0.3s ease;';
+    toast.textContent = message;
+    
+    container.appendChild(toast);
+    
+    // Auto-remove after 4 seconds
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 4000);
+}
+
+// Listen for gameStarted event from GameSession
+window.addEventListener('gameStarted', (event) => {
+    const { gameId, gameData } = event.detail;
+    onGameStarted(gameId, gameData);
+});
+
+// Expose onGameStarted for direct calls from GameSession
+window.onGameStarted = onGameStarted;
+
 // ==================== CLEANUP ====================
 
 window.addEventListener('beforeunload', () => {
     stopTracking();
     if (window.Database) {
         window.Database.cleanupDatabaseListeners();
+    }
+    if (window.GameManager) {
+        window.GameManager.cleanupGameListeners();
     }
     AppState.unsubscribeFunctions.forEach(unsubscribe => {
         if (typeof unsubscribe === 'function') {
@@ -1668,3 +1844,9 @@ window.addEventListener('beforeunload', () => {
 
 // Make initApp available globally for Google Maps callback
 window.initApp = initApp;
+
+// Expose AppState for other modules
+window.AppState = AppState;
+
+// Expose showError for other modules
+window.showError = showError;

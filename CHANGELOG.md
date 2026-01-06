@@ -1,5 +1,271 @@
 # Changelog
 
+## 2026-01-06
+
+### Major: Unified Game Flow - Playable Game Implementation
+
+Complete overhaul of the game creation and start flow. Unified the lobby UI with the GameManager system to create a proper playable game flow where host can start the game immediately.
+
+#### What Changed
+
+The app previously had TWO disconnected game systems:
+- `game-session.js` used `/gameRooms` in Firebase (just for lobby UI)
+- `game-manager.js` used `/games` in Firebase (full game logic, never connected)
+
+Now there's ONE unified flow using `GameManager` and `/games/{gameId}` as the single source of truth.
+
+#### New Behavior
+
+1. **Create Game** → Creates game via `GameManager.createGame()`, shows lobby with 6-char code
+2. **Host clicks "Start Game"** → Immediately starts the game (no team/landmark requirements)
+3. **Close button (X)** → Just hides the modal (game stays alive in background)
+4. **Leave Game button** → Actually leaves/deletes the game
+5. **Game starts** → Lobby closes, app transitions to play mode with toast notification
+
+#### File Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)** (REWRITTEN):
+  - Now calls `GameManager.createGame()` instead of `Database.createGameRoom()`
+  - Now calls `GameManager.joinGame()` instead of `Database.getGameRoom()` + `addPlayerToRoom()`
+  - Close button now calls `hideLobbyModal()` instead of `leaveGame()`
+  - Ready button for host now says "🚀 Start Game" and triggers `GameManager.startGame()`
+  - Added `handleGameStarted()` to transition UI when game becomes `in_progress`
+  - Added `gameStarted` custom event dispatch for other modules
+  - Added `reopenLobby()` and `getGameStatus()` public API methods
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Changed `DEFAULT_GAME_SETTINGS.minPlayers` from 2 to 1 (allow host-only start)
+  - Updated `canStartGame()` to accept `hostOnlyStart` parameter (defaults to true)
+  - In host-only mode, skips team assignment and landmark requirements
+  - Updated `startGame()` to pass `hostOnlyStart` flag
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `onGameStarted(gameId, gameData)` handler for game start transition
+  - Added `showToast(message, type)` utility for user feedback
+  - Added `gameStarted` event listener
+  - Added `gameInProgress` custom event dispatch for other modules
+  - Cleanup now also calls `GameManager.cleanupGameListeners()`
+
+- **[firebase-security-rules.json](firebase-security-rules.json)**:
+  - Added complete `/games/{gameId}` rules for the GameManager data structure
+  - Includes validation for: game metadata, settings, players, landmarks, chat, events
+  - Proper null handling for optional fields (startedAt, endedAt, winner, team, etc.)
+
+#### Firebase Structure
+
+Games are now stored at `/games/{gameId}`:
+```json
+{
+  "hostId": "username",
+  "hostUid": "firebase-uid",
+  "name": "Game-ABC123",
+  "status": "lobby|in_progress|finished",
+  "createdAt": 1704531600000,
+  "startedAt": null,
+  "settings": { "minPlayers": 1, "maxPlayers": 10, ... },
+  "players": {
+    "username": {
+      "username": "username",
+      "odeid": "firebase-uid",
+      "team": null,
+      "ready": false,
+      "joinedAt": 1704531600000,
+      ...
+    }
+  },
+  "landmarks": { ... },
+  "chat": { ... },
+  "events": { ... }
+}
+```
+
+#### ⚠️ Setup Required
+
+**Deploy Firebase Security Rules** to enable the new `/games` structure:
+1. Go to [Firebase Console](https://console.firebase.google.com) → Realtime Database → Rules
+2. Copy contents from `firebase-security-rules.json`
+3. Click **Publish**
+
+Or via Firebase CLI: `firebase deploy --only database`
+
+---
+
+## 2026-01-02
+
+### New Feature: Game Choice Modal (Fully Functional)
+
+Added a popup modal that appears after login/registration asking the user to create or join a game. Now fully connected to the existing GameSession system.
+
+#### Features
+
+1. **Game Choice Modal**
+   - Appears automatically after successful login/registration
+   - Two prominent buttons: "Create Game" and "Join Game"
+   - "Skip for now" option to dismiss the modal
+   - Beautiful gradient buttons with hover animations
+   - Responsive design for mobile devices
+
+2. **Create Game Flow**
+   - Click "Create Game" → Creates room with unique 6-character code
+   - Shows Game Lobby with room code and copy button
+   - Real-time player list as others join
+   - Ready status toggle for all players
+
+3. **Join Game Flow**
+   - Click "Join Game" → Opens code entry modal
+   - Enter 6-character room code to join
+   - Validates room exists, not expired, not full
+   - Joins lobby with real-time sync
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added Game Choice Modal HTML with create/join buttons and skip option
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.game-choice-modal` styles with gradient background
+  - Added `.game-choice-btn` animated button styles (green for create, blue for join)
+  - Added `.game-choice-divider` "or" separator
+  - Added `.btn-ghost` for skip button
+  - Added dark mode variants
+  - Added mobile responsive styles
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `showGameChoiceModal()` and `hideGameChoiceModal()` functions
+  - Added `initializeGameChoiceModal()` to setup event listeners
+  - Modal shown in `onAuthSuccess()` after login/registration
+  - "Create Game" button triggers sidebar's `#createGameBtn` click
+  - "Join Game" button triggers sidebar's `#joinGameBtn` click
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Exposed `createGame` and `showJoinModal` in public API for external callers
+  - Fixed bug: Added null checks for `ui.createBtn` in `handleCreateGame()` to prevent errors when called externally
+
+- **[index.html](index.html)**:
+  - Bumped script versions to v=6 to force cache refresh
+
+---
+
+## 2026-01-01
+
+### Bug Fix: Geolocation Timeout Error
+
+Fixed the "Location request timed out. Please try again." error when starting tracking.
+
+#### Changes
+
+- **[assets/js/geolocation.js](assets/js/geolocation.js)**:
+  - `getCurrentPosition()`: Implemented two-stage approach - first tries fast/cached location (5s timeout, 1min cache), then falls back to high accuracy (30s timeout)
+  - `watchPosition()`: Increased timeout from 10s to 30s, increased maximumAge from 5s to 15s
+  - This prevents timeout errors on slower devices or when GPS is initializing
+
+#### Technical Details
+
+The issue occurred because:
+1. `enableHighAccuracy: true` with `maximumAge: 0` forced waiting for fresh GPS data
+2. 10 second timeout wasn't enough for some devices to acquire GPS lock
+3. Desktop browsers especially struggle with high accuracy geolocation
+
+---
+
+## 2025-12-25
+
+### New Feature: Game Session / Lobby System
+
+Added the ability to create and join game rooms for multiplayer sessions. Players can create a game lobby with a shareable code, and other players can join using that code.
+
+#### New Features
+
+1. **Create Game**
+   - Click "Create Game" button to create a new game lobby
+   - Generates a unique 6-character room code
+   - Host can see all players who join
+   - Rooms expire after 4 hours
+
+2. **Join Game**
+   - Click "Join Game" button to open the join dialog
+   - Enter the 6-character room code to join
+   - Maximum 8 players per room
+
+3. **Game Lobby**
+   - Displays room code with copy-to-clipboard functionality
+   - Real-time player list showing all connected players
+   - Ready status for each player (toggle with "I'm Ready" button)
+   - Host indicator (crown badge)
+   - Leave game option for all players
+   - When host leaves, room is deleted
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added "Create Game" and "Join Game" buttons under the "I'm Ready" button
+  - Added Game Lobby Modal with room code, player list, and actions
+  - Added Join Game Modal with code input form
+  - Added game-session.js script reference
+
+- **[assets/js/game-session.js](assets/js/game-session.js)** (NEW):
+  - Complete game session module with IIFE pattern
+  - Room code generation (6 chars, excludes confusing characters)
+  - Create game, join game, and leave game functionality
+  - Real-time player list updates
+  - Ready status toggle
+  - Copy room code to clipboard
+  - Host/guest role management
+
+- **[assets/js/database.js](assets/js/database.js)**:
+  - Added `createGameRoom()` - Create new game room in Firebase
+  - Added `getGameRoom()` - Fetch room data
+  - Added `addPlayerToRoom()` - Add player to room
+  - Added `removePlayerFromRoom()` - Remove player from room
+  - Added `updatePlayerReady()` - Update player ready status
+  - Added `deleteGameRoom()` - Delete entire room
+  - Added `listenToGameRoom()` - Real-time listeners for room changes
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added GameSession module initialization in `setupEventListeners()`
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.game-session-buttons` container styles
+  - Added `.btn-game` button styles with gradients
+  - Added Game Lobby Modal styles (room code, player list, actions)
+  - Added Join Game Modal styles
+  - Added player badges (host, you, ready status)
+  - Added dark mode variants
+  - Added mobile responsive styles
+
+#### Firebase Structure
+
+Game rooms are stored at `gameRooms/{roomCode}`:
+```json
+{
+  "code": "ABC123",
+  "hostId": "username",
+  "hostName": "username",
+  "createdAt": 1703500000000,
+  "expiresAt": 1703514400000,
+  "players": {
+    "username": {
+      "username": "username",
+      "avatar": "🙂",
+      "isHost": true,
+      "isReady": false,
+      "joinedAt": 1703500000000
+    }
+  }
+}
+```
+
+#### ⚠️ Setup Required
+
+**Deploy Firebase Security Rules** to enable game rooms:
+1. Go to [Firebase Console](https://console.firebase.google.com) → Realtime Database → Rules
+2. Copy contents from `firebase-security-rules.json`
+3. Click **Publish**
+
+Or via Firebase CLI: `firebase deploy --only database`
+
+---
+
 ## 2025-12-04
 
 ### Bug Fix: POI Remove Button Visibility for Regular Users
