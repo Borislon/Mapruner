@@ -102,6 +102,7 @@
           "seekerVisibleLandmarks": { ".validate": "newData.isNumber()" },
           "jokersEnabled": { ".validate": "newData.isBoolean()" },
           "interTeamChat": { ".validate": "newData.isBoolean()" },
+          "teamsHidden": { ".validate": "newData.isBoolean()" },
           "minPlayers": { ".validate": "newData.isNumber() && newData.val() >= 1" },
           "maxPlayers": { ".validate": "newData.isNumber() && newData.val() >= 1" }
         },

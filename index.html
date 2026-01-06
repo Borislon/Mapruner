@@ -232,11 +232,75 @@
                 <p class="room-code-hint">Share this code with friends to join</p>
             </div>
             
-            <!-- Players List -->
-            <div class="lobby-players-section">
-                <h3>Players <span class="player-count" id="playerCount">(0/8)</span></h3>
-                <div class="lobby-players-list" id="lobbyPlayersList">
-                    <p class="empty-state">Waiting for players...</p>
+            <!-- Host Team Controls (only visible to host) -->
+            <div class="team-controls host-only" id="teamControls" style="display: none;">
+                <div class="team-controls-row">
+                    <div class="team-mode-selector">
+                        <span class="control-label">Team Assignment:</span>
+                        <button type="button" class="btn btn-sm" id="manualTeamBtn">Manual</button>
+                        <button type="button" class="btn btn-sm btn-primary" id="randomTeamBtn">Random</button>
+                    </div>
+                    <div class="team-visibility-toggle">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="hideTeamsToggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="control-label">Hide Teams</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Teams Section -->
+            <div class="lobby-teams-section">
+                <div class="teams-header">
+                    <h3>Teams <span class="player-count" id="playerCount">(0/8)</span></h3>
+                    <span class="teams-hidden-badge" id="teamsHiddenBadge" style="display: none;">🔒 Hidden</span>
+                </div>
+                
+                <div class="teams-container" id="teamsContainer">
+                    <!-- Blue Team (Hiders) - Left -->
+                    <div class="team-column team-blue" id="teamBlue" data-team="hiders">
+                        <div class="team-header">
+                            <span class="team-icon">🔵</span>
+                            <span class="team-name">Blue Team</span>
+                            <span class="team-count" id="blueTeamCount">(0)</span>
+                        </div>
+                        <div class="team-players-list" id="bluePlayersList" data-team="hiders">
+                            <p class="empty-team">Drop players here</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Unassigned Players - Center (when manual mode) -->
+                    <div class="unassigned-column" id="unassignedColumn">
+                        <div class="team-header unassigned-header">
+                            <span class="team-name">Unassigned</span>
+                            <span class="team-count" id="unassignedCount">(0)</span>
+                        </div>
+                        <div class="team-players-list" id="unassignedPlayersList" data-team="none">
+                            <p class="empty-state">Waiting for players...</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Red Team (Seekers) - Right -->
+                    <div class="team-column team-red" id="teamRed" data-team="seekers">
+                        <div class="team-header">
+                            <span class="team-icon">🔴</span>
+                            <span class="team-name">Red Team</span>
+                            <span class="team-count" id="redTeamCount">(0)</span>
+                        </div>
+                        <div class="team-players-list" id="redPlayersList" data-team="seekers">
+                            <p class="empty-team">Drop players here</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Teams Hidden Overlay (for non-host players when hidden) -->
+                <div class="teams-hidden-overlay" id="teamsHiddenOverlay" style="display: none;">
+                    <div class="hidden-message">
+                        <span class="hidden-icon">🔒</span>
+                        <p>Teams are hidden by the host</p>
+                        <p class="hidden-hint">You'll see your team when the game starts</p>
+                    </div>
                 </div>
             </div>
             

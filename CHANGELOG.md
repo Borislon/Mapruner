@@ -2,6 +2,60 @@
 
 ## 2026-01-06
 
+### Feature: Team Selection System in Lobby
+
+Added a complete team assignment system to the game lobby. Players are divided into Blue (Hiders) and Red (Seekers) teams. Host can choose manual drag-and-drop assignment or random assignment.
+
+#### New Features
+
+- **Two-column team layout**: Blue team on left, Red team on right, with unassigned players in the center
+- **Manual team assignment**: Host can drag-and-drop players between teams
+- **Random team assignment**: Click "Random" button to shuffle players evenly between teams
+- **Hide Teams toggle**: Host can hide team assignments from players until game start
+- **Real-time updates**: Team changes sync instantly to all players in lobby
+
+#### Files Changed
+
+- **[index.html](index.html)**:
+  - Added team controls section (Manual/Random buttons, Hide Teams toggle)
+  - Added three-column team container (Blue, Unassigned, Red)
+  - Added teams hidden overlay for non-host players
+  - Made lobby modal wider to accommodate team columns
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added 300+ lines of team selection styles
+  - Blue/Red team column styling with color gradients
+  - Drag-and-drop visual feedback (drag-over states)
+  - Toggle switch component for Hide Teams
+  - Teams hidden overlay styling
+  - Mobile responsive layout (stacks columns on small screens)
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added team state tracking (teamAssignmentMode, teamsHidden, draggedPlayer)
+  - Added team UI element caching
+  - `renderTeamPlayers()` - renders players into team columns
+  - `renderTeamColumn()` - renders individual team column
+  - Full drag-and-drop implementation (dragstart, dragend, dragover, drop handlers)
+  - `setTeamMode()` - switches between manual/random modes
+  - `handleRandomTeamAssignment()` - calls TeamManager for random assignment
+  - `handleHideTeamsToggle()` - syncs visibility setting to Firebase
+  - `updateTeamsVisibility()` - shows/hides teams based on host setting
+  - Team controls visibility based on host status
+
+- **[firebase-security-rules.json](firebase-security-rules.json)**:
+  - Added `teamsHidden` field to game settings validation
+
+#### How It Works
+
+1. When game is created, all players start in the "Unassigned" column
+2. Host sees team controls at the top of the lobby
+3. **Manual mode**: Host drags players from center to Blue/Red columns
+4. **Random mode**: Click "Random" to auto-assign teams (needs 2+ players)
+5. "Hide Teams" toggle: When ON, non-host players see overlay instead of team assignments
+6. Team assignments sync to all players in real-time via Firebase
+
+---
+
 ### Fix: Join Game "Already Started" Error
 
 Fixed issue where players trying to join a game would receive "This game has already started" error even when the game was still in lobby phase.

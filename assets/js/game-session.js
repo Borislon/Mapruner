@@ -15,7 +15,11 @@ const GameSession = (function() {
         players: new Map(),
         unsubscribeFunctions: [],
         isReady: false,
-        gameStatus: null    // 'lobby' | 'in_progress' | 'finished'
+        gameStatus: null,    // 'lobby' | 'in_progress' | 'finished'
+        // Team state
+        teamAssignmentMode: 'manual', // 'manual' | 'random'
+        teamsHidden: false,
+        draggedPlayer: null
     };
 
     // UI Elements Cache
@@ -29,7 +33,21 @@ const GameSession = (function() {
         playerCount: null,
         lobbyReadyBtn: null,
         joinCodeInput: null,
-        joinError: null
+        joinError: null,
+        // Team UI elements
+        teamControls: null,
+        manualTeamBtn: null,
+        randomTeamBtn: null,
+        hideTeamsToggle: null,
+        teamsContainer: null,
+        bluePlayersList: null,
+        redPlayersList: null,
+        unassignedPlayersList: null,
+        teamsHiddenOverlay: null,
+        teamsHiddenBadge: null,
+        blueTeamCount: null,
+        redTeamCount: null,
+        unassignedCount: null
     };
 
     /**
@@ -51,6 +69,21 @@ const GameSession = (function() {
         ui.joinError = document.getElementById('joinError');
         ui.joinForm = document.getElementById('joinGameForm');
         ui.cancelJoinBtn = document.getElementById('cancelJoinBtn');
+        
+        // Team UI elements
+        ui.teamControls = document.getElementById('teamControls');
+        ui.manualTeamBtn = document.getElementById('manualTeamBtn');
+        ui.randomTeamBtn = document.getElementById('randomTeamBtn');
+        ui.hideTeamsToggle = document.getElementById('hideTeamsToggle');
+        ui.teamsContainer = document.getElementById('teamsContainer');
+        ui.bluePlayersList = document.getElementById('bluePlayersList');
+        ui.redPlayersList = document.getElementById('redPlayersList');
+        ui.unassignedPlayersList = document.getElementById('unassignedPlayersList');
+        ui.teamsHiddenOverlay = document.getElementById('teamsHiddenOverlay');
+        ui.teamsHiddenBadge = document.getElementById('teamsHiddenBadge');
+        ui.blueTeamCount = document.getElementById('blueTeamCount');
+        ui.redTeamCount = document.getElementById('redTeamCount');
+        ui.unassignedCount = document.getElementById('unassignedCount');
     }
 
     /**
@@ -96,6 +129,22 @@ const GameSession = (function() {
                 e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
             });
         }
+        
+        // Team control event listeners
+        if (ui.manualTeamBtn) {
+            ui.manualTeamBtn.addEventListener('click', () => setTeamMode('manual'));
+        }
+        
+        if (ui.randomTeamBtn) {
+            ui.randomTeamBtn.addEventListener('click', handleRandomTeamAssignment);
+        }
+        
+        if (ui.hideTeamsToggle) {
+            ui.hideTeamsToggle.addEventListener('change', handleHideTeamsToggle);
+        }
+        
+        // Setup drag and drop for team columns
+        setupTeamDragAndDrop();
     }
 
     /**
@@ -134,6 +183,9 @@ const GameSession = (function() {
             state.isReady = false;
             state.gameStatus = 'lobby';
             state.players.clear();
+            
+            // Cache hostId for rendering
+            setCachedHostId(currentUser.username);
 
             // Setup realtime listeners via GameManager
             await setupGameListeners(gameId);
@@ -244,7 +296,11 @@ const GameSession = (function() {
             state.isHost = game.hostId === currentUser.username;
             state.isReady = game.players?.[currentUser.username]?.ready || false;
             state.gameStatus = game.status;
+            state.teamsHidden = game.settings?.teamsHidden || false;
             state.players.clear();
+            
+            // Cache hostId for rendering
+            setCachedHostId(game.hostId);
 
             // Populate players from game data
             if (game.players) {
@@ -299,6 +355,12 @@ const GameSession = (function() {
 
         updateLobbyReadyButton();
         renderPlayersList();
+        
+        // Initialize team UI
+        updateTeamControlsVisibility();
+        setTeamMode('manual'); // Default to manual
+        renderTeamPlayers();
+        updateTeamsVisibility();
     }
 
     /**
@@ -328,6 +390,18 @@ const GameSession = (function() {
                 }
 
                 state.gameStatus = gameData.status;
+                
+                // Cache hostId for rendering
+                setCachedHostId(gameData.hostId);
+                
+                // Update teamsHidden state from game settings
+                if (gameData.settings?.teamsHidden !== undefined) {
+                    state.teamsHidden = gameData.settings.teamsHidden;
+                    if (ui.hideTeamsToggle) {
+                        ui.hideTeamsToggle.checked = state.teamsHidden;
+                    }
+                    updateTeamsVisibility();
+                }
 
                 // If game transitioned to in_progress, handle game start
                 if (gameData.status === 'in_progress') {
@@ -345,16 +419,19 @@ const GameSession = (function() {
                 (username, playerData) => {
                     state.players.set(username, playerData);
                     renderPlayersList();
+                    renderTeamPlayers();
                 },
                 // onPlayerChanged
                 (username, playerData) => {
                     state.players.set(username, playerData);
                     renderPlayersList();
+                    renderTeamPlayers();
                 },
                 // onPlayerRemoved
                 (username) => {
                     state.players.delete(username);
                     renderPlayersList();
+                    renderTeamPlayers();
                     
                     // Check if current user was removed
                     const currentUser = window.AppState?.currentUser;
@@ -447,6 +524,322 @@ const GameSession = (function() {
 
         ui.playersList.innerHTML = '';
         ui.playersList.appendChild(fragment);
+    }
+
+    /**
+     * Render players into team columns (Blue, Unassigned, Red)
+     */
+    function renderTeamPlayers() {
+        const playerCount = state.players.size;
+        
+        // Update total player count
+        if (ui.playerCount) {
+            ui.playerCount.textContent = `(${playerCount}/${MAX_PLAYERS})`;
+        }
+
+        // Get current user for highlighting
+        const currentUser = window.AppState?.currentUser;
+        
+        // Categorize players by team
+        const bluePlayers = [];
+        const redPlayers = [];
+        const unassignedPlayers = [];
+        
+        state.players.forEach((player, username) => {
+            const playerData = { ...player, username };
+            if (player.team === 'hiders') {
+                bluePlayers.push(playerData);
+            } else if (player.team === 'seekers') {
+                redPlayers.push(playerData);
+            } else {
+                unassignedPlayers.push(playerData);
+            }
+        });
+        
+        // Update team counts
+        if (ui.blueTeamCount) ui.blueTeamCount.textContent = `(${bluePlayers.length})`;
+        if (ui.redTeamCount) ui.redTeamCount.textContent = `(${redPlayers.length})`;
+        if (ui.unassignedCount) ui.unassignedCount.textContent = `(${unassignedPlayers.length})`;
+        
+        // Render each column
+        renderTeamColumn(ui.bluePlayersList, bluePlayers, currentUser, 'Drop players here');
+        renderTeamColumn(ui.redPlayersList, redPlayers, currentUser, 'Drop players here');
+        renderTeamColumn(ui.unassignedPlayersList, unassignedPlayers, currentUser, 'Waiting for players...');
+        
+        // Show/hide unassigned column based on if there are unassigned players
+        const unassignedCol = document.getElementById('unassignedColumn');
+        if (unassignedCol) {
+            unassignedCol.style.display = unassignedPlayers.length > 0 || state.teamAssignmentMode === 'manual' ? '' : 'none';
+        }
+    }
+    
+    /**
+     * Render a single team column
+     */
+    function renderTeamColumn(container, players, currentUser, emptyMessage) {
+        if (!container) return;
+        
+        if (players.length === 0) {
+            container.innerHTML = `<p class="empty-team">${emptyMessage}</p>`;
+            return;
+        }
+        
+        const fragment = document.createDocumentFragment();
+        const hostId = getCachedHostId();
+        
+        players.forEach(player => {
+            const isCurrentUser = currentUser && currentUser.username === player.username;
+            const isPlayerHost = player.username === hostId;
+            
+            const playerItem = document.createElement('div');
+            playerItem.className = 'team-player-item' + (isCurrentUser ? ' is-you' : '');
+            playerItem.draggable = state.isHost; // Only host can drag
+            playerItem.dataset.username = player.username;
+            
+            const hostBadge = isPlayerHost ? '<span class="host-badge">👑</span>' : '';
+            const youBadge = isCurrentUser ? '<span class="you-badge">You</span>' : '';
+            
+            playerItem.innerHTML = `
+                <span class="player-avatar">${escapeHtml(player.avatar || '🙂')}</span>
+                <span class="player-name">${escapeHtml(player.username)}</span>
+                <div class="player-badges">
+                    ${hostBadge}
+                    ${youBadge}
+                </div>
+            `;
+            
+            // Add drag event listeners if host
+            if (state.isHost) {
+                playerItem.addEventListener('dragstart', handleDragStart);
+                playerItem.addEventListener('dragend', handleDragEnd);
+            }
+            
+            fragment.appendChild(playerItem);
+        });
+        
+        container.innerHTML = '';
+        container.appendChild(fragment);
+    }
+    
+    /**
+     * Cache for host ID to avoid async lookups during rendering
+     */
+    let cachedHostId = null;
+    
+    function getCachedHostId() {
+        return cachedHostId;
+    }
+    
+    function setCachedHostId(hostId) {
+        cachedHostId = hostId;
+    }
+    
+    /**
+     * Setup drag and drop for team assignment
+     */
+    function setupTeamDragAndDrop() {
+        const dropZones = [ui.bluePlayersList, ui.redPlayersList, ui.unassignedPlayersList];
+        
+        dropZones.forEach(zone => {
+            if (!zone) return;
+            
+            zone.addEventListener('dragover', handleDragOver);
+            zone.addEventListener('dragenter', handleDragEnter);
+            zone.addEventListener('dragleave', handleDragLeave);
+            zone.addEventListener('drop', handleDrop);
+        });
+    }
+    
+    /**
+     * Drag start handler
+     */
+    function handleDragStart(e) {
+        if (!state.isHost) return;
+        
+        state.draggedPlayer = e.target.dataset.username;
+        e.target.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', state.draggedPlayer);
+    }
+    
+    /**
+     * Drag end handler
+     */
+    function handleDragEnd(e) {
+        e.target.classList.remove('dragging');
+        state.draggedPlayer = null;
+        
+        // Remove drag-over class from all zones
+        [ui.bluePlayersList, ui.redPlayersList, ui.unassignedPlayersList].forEach(zone => {
+            if (zone) {
+                zone.parentElement?.classList.remove('drag-over');
+            }
+        });
+    }
+    
+    /**
+     * Drag over handler
+     */
+    function handleDragOver(e) {
+        if (!state.isHost) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    }
+    
+    /**
+     * Drag enter handler
+     */
+    function handleDragEnter(e) {
+        if (!state.isHost) return;
+        e.preventDefault();
+        e.currentTarget.parentElement?.classList.add('drag-over');
+    }
+    
+    /**
+     * Drag leave handler
+     */
+    function handleDragLeave(e) {
+        if (!state.isHost) return;
+        // Only remove if we're leaving the container entirely
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+            e.currentTarget.parentElement?.classList.remove('drag-over');
+        }
+    }
+    
+    /**
+     * Drop handler - assigns player to team
+     */
+    async function handleDrop(e) {
+        if (!state.isHost) return;
+        e.preventDefault();
+        
+        const username = e.dataTransfer.getData('text/plain') || state.draggedPlayer;
+        const targetTeam = e.currentTarget.dataset.team;
+        
+        e.currentTarget.parentElement?.classList.remove('drag-over');
+        
+        if (!username || !state.currentRoom) return;
+        
+        // Map 'none' to null for unassigned
+        const team = targetTeam === 'none' ? null : targetTeam;
+        
+        try {
+            console.log(`[Teams] Assigning ${username} to team: ${team || 'unassigned'}`);
+            await window.GameManager.setPlayerTeam(state.currentRoom, username, team);
+            // UI will update via the game listener
+        } catch (error) {
+            console.error('Error assigning player to team:', error);
+        }
+    }
+    
+    /**
+     * Set team assignment mode (manual/random)
+     */
+    function setTeamMode(mode) {
+        state.teamAssignmentMode = mode;
+        
+        // Update button states
+        if (ui.manualTeamBtn) {
+            ui.manualTeamBtn.classList.toggle('active', mode === 'manual');
+            ui.manualTeamBtn.classList.toggle('btn-primary', mode === 'manual');
+        }
+        if (ui.randomTeamBtn) {
+            ui.randomTeamBtn.classList.toggle('active', mode === 'random');
+            ui.randomTeamBtn.classList.toggle('btn-primary', mode === 'random');
+        }
+        
+        // Re-render to show/hide unassigned column appropriately
+        renderTeamPlayers();
+    }
+    
+    /**
+     * Handle random team assignment button click
+     */
+    async function handleRandomTeamAssignment() {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        const players = Array.from(state.players.values());
+        
+        if (players.length < 2) {
+            showError('Need at least 2 players to assign teams randomly.');
+            return;
+        }
+        
+        try {
+            if (ui.randomTeamBtn) {
+                ui.randomTeamBtn.disabled = true;
+                ui.randomTeamBtn.textContent = 'Assigning...';
+            }
+            
+            // Use TeamManager to assign randomly
+            const result = await window.TeamManager.assignTeamsRandomly(
+                state.currentRoom,
+                players.map(p => ({ username: p.username }))
+            );
+            
+            if (!result.success) {
+                showError(result.error || 'Failed to assign teams.');
+                return;
+            }
+            
+            setTeamMode('random');
+            console.log(`[Teams] Random assignment complete - Blue: ${result.hiders.join(', ')}, Red: ${result.seekers.join(', ')}`);
+            
+        } catch (error) {
+            console.error('Error in random team assignment:', error);
+            showError('Failed to assign teams: ' + error.message);
+        } finally {
+            if (ui.randomTeamBtn) {
+                ui.randomTeamBtn.disabled = false;
+                ui.randomTeamBtn.textContent = 'Random';
+            }
+        }
+    }
+    
+    /**
+     * Handle hide teams toggle change
+     */
+    async function handleHideTeamsToggle() {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        state.teamsHidden = ui.hideTeamsToggle?.checked || false;
+        
+        // Update UI
+        updateTeamsVisibility();
+        
+        // Save to Firebase so other players get the setting
+        try {
+            await window.GameManager.updateGameSettings(state.currentRoom, {
+                teamsHidden: state.teamsHidden
+            });
+            console.log(`[Teams] Teams visibility set to: ${state.teamsHidden ? 'hidden' : 'visible'}`);
+        } catch (error) {
+            console.error('Error updating teams visibility:', error);
+        }
+    }
+    
+    /**
+     * Update teams visibility based on state
+     */
+    function updateTeamsVisibility() {
+        const shouldHide = state.teamsHidden && !state.isHost;
+        
+        if (ui.teamsHiddenOverlay) {
+            ui.teamsHiddenOverlay.style.display = shouldHide ? 'flex' : 'none';
+        }
+        
+        if (ui.teamsHiddenBadge) {
+            ui.teamsHiddenBadge.style.display = state.teamsHidden ? '' : 'none';
+        }
+    }
+    
+    /**
+     * Update team controls visibility (host only)
+     */
+    function updateTeamControlsVisibility() {
+        if (ui.teamControls) {
+            ui.teamControls.style.display = state.isHost ? '' : 'none';
+        }
     }
 
     /**
