@@ -215,8 +215,16 @@ const GameSession = (function() {
                 submitBtn.textContent = 'Joining...';
             }
 
+            // Debug: fetch game data before attempting to join
+            const gamePreCheck = await window.GameManager.getGame(gameId);
+            console.log(`[handleJoinSubmit] Pre-check game ${gameId}:`, gamePreCheck);
+            if (gamePreCheck) {
+                console.log(`[handleJoinSubmit] Game status: "${gamePreCheck.status}", type: ${typeof gamePreCheck.status}`);
+            }
+
             // Join via GameManager
             const result = await window.GameManager.joinGame(gameId, currentUser.username, firebaseUid);
+            console.log(`[handleJoinSubmit] Join result:`, result);
             
             if (!result.success) {
                 showJoinError(result.error || 'Failed to join game.');

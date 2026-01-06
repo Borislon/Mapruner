@@ -2,6 +2,25 @@
 
 ## 2026-01-06
 
+### Fix: Join Game "Already Started" Error
+
+Fixed issue where players trying to join a game would receive "This game has already started" error even when the game was still in lobby phase.
+
+#### Changes
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Added debug logging to track game status during join attempts
+  - Improved `joinGame()` to check player membership first (allows rejoin)
+  - Added fallback for undefined status field (treats as 'lobby')
+  - Error message now includes actual status value for debugging
+  - Players already in the game can now rejoin regardless of game status
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added pre-join game data fetch for debugging
+  - Added logging of game status type and value
+
+---
+
 ### Major: Unified Game Flow - Playable Game Implementation
 
 Complete overhaul of the game creation and start flow. Unified the lobby UI with the GameManager system to create a proper playable game flow where host can start the game immediately.

@@ -111,6 +111,8 @@ async function createGame(hostUsername, hostUid, gameName = null, settings = {})
     
     await dbModule.set(gameRef, gameData);
     
+    console.log(`[createGame] Game ${gameId} created with status: "${gameData.status}"`);
+    
     // Host automatically joins the game
     await joinGame(gameId, hostUsername, hostUid);
     
@@ -136,25 +138,32 @@ async function joinGame(gameId, username, odeid) {
     const db = await getDb();
     const dbModule = await loadGameModule();
     
-    // Validate game exists and is in lobby
+    // Validate game exists
     const game = await getGame(gameId);
     if (!game) {
         return { success: false, error: 'Game not found. Check the game code.' };
     }
     
-    if (game.status !== GameStatus.LOBBY) {
-        return { success: false, error: 'This game has already started.' };
+    console.log(`[joinGame] Game ${gameId} status: "${game.status}", expected: "${GameStatus.LOBBY}"`);
+    
+    // Check if player is already in the game (allow rejoin regardless of status)
+    const players = game.players ? Object.keys(game.players) : [];
+    if (players.includes(username)) {
+        console.log(`[joinGame] Player ${username} already in game ${gameId}, allowing rejoin`);
+        return { success: true, message: 'Already in game', isRejoin: true };
+    }
+    
+    // Handle case where status might be undefined (old data) - treat as lobby
+    const currentStatus = game.status || GameStatus.LOBBY;
+    
+    // Only allow new players to join during lobby phase
+    if (currentStatus !== GameStatus.LOBBY) {
+        return { success: false, error: `This game has already started. (Status: ${currentStatus})` };
     }
     
     // Check player count
-    const players = game.players ? Object.keys(game.players) : [];
     if (players.length >= game.settings.maxPlayers) {
         return { success: false, error: 'Game is full.' };
-    }
-    
-    // Check if player already in game
-    if (players.includes(username)) {
-        return { success: true, message: 'Already in game' };
     }
     
     const playerRef = dbModule.ref(db, `games/${gameId}/players/${username}`);
