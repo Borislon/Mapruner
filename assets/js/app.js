@@ -79,7 +79,15 @@ const AppState = {
         places: null,
         sessionToken: null
     },
-    previewPoiMarker: null
+    previewPoiMarker: null,
+    // Game visibility state - controls which players are shown on map
+    gameVisibility: {
+        inGame: false,          // Is player currently in a game?
+        gameId: null,           // Current game ID
+        status: null,           // 'lobby' | 'in_progress' | 'finished' | null
+        myTeam: null,           // Current player's team ('hiders' | 'seekers' | null)
+        gamePlayers: new Map()  // Map of username -> { odeid, team, ... } for players in current game
+    }
 };
 
 const PoiUI = {
@@ -639,6 +647,151 @@ async function initializeMapIfNeeded() {
     }
 }
 
+// ==================== PLAYER VISIBILITY ====================
+
+/**
+ * Determine if a player marker should be shown based on current game state
+ * Three states:
+ * 1. Not in game: Show all ready players
+ * 2. In lobby: Show only players in the same game
+ * 3. Game in progress: Show only teammates (or everyone if unassigned)
+ * 
+ * @param {string} odeid - The Firebase UID of the player
+ * @param {object} userData - Location data including username, ready status
+ * @returns {boolean} Whether to show this player's marker
+ */
+function shouldShowPlayerMarker(odeid, userData) {
+    const visibility = AppState.gameVisibility;
+    
+    // Always hide yourself (your marker is handled separately)
+    if (odeid === AppState.currentUserId) {
+        return false;
+    }
+    
+    // State 1: Not in a game - show all ready players
+    if (!visibility.inGame) {
+        return userData.ready === true;
+    }
+    
+    // State 2 & 3: In a game - check if player is in the same game
+    const username = userData.username;
+    if (!username || !visibility.gamePlayers.has(username)) {
+        // Player not in our game - hide them
+        return false;
+    }
+    
+    // State 2: In lobby - show all players in the game
+    if (visibility.status === 'lobby') {
+        return true;
+    }
+    
+    // State 3: Game in progress - show only teammates
+    if (visibility.status === 'in_progress') {
+        const playerData = visibility.gamePlayers.get(username);
+        const playerTeam = playerData?.team;
+        const myTeam = visibility.myTeam;
+        
+        // If I have no team (unassigned), show everyone in the game
+        if (!myTeam) {
+            return true;
+        }
+        
+        // If player has no team, show them (for fairness during transition)
+        if (!playerTeam) {
+            return true;
+        }
+        
+        // Only show players on my team
+        return playerTeam === myTeam;
+    }
+    
+    // Game finished or unknown state - show game players
+    return true;
+}
+
+/**
+ * Update game visibility state when joining/creating a game
+ * @param {string} gameId - The game ID
+ * @param {object} gameData - Full game data from Firebase
+ */
+function updateGameVisibilityState(gameId, gameData) {
+    const visibility = AppState.gameVisibility;
+    const currentUser = AppState.currentUser;
+    
+    visibility.inGame = true;
+    visibility.gameId = gameId;
+    visibility.status = gameData?.status || 'lobby';
+    
+    // Update players map
+    visibility.gamePlayers.clear();
+    if (gameData?.players) {
+        Object.entries(gameData.players).forEach(([username, playerData]) => {
+            visibility.gamePlayers.set(username, {
+                odeid: playerData.odeid,
+                team: playerData.team || null,
+                ready: playerData.ready || false
+            });
+        });
+    }
+    
+    // Update my team
+    if (currentUser && gameData?.players?.[currentUser.username]) {
+        visibility.myTeam = gameData.players[currentUser.username].team || null;
+    } else {
+        visibility.myTeam = null;
+    }
+    
+    console.log('[Visibility] Updated game state:', {
+        inGame: visibility.inGame,
+        gameId: visibility.gameId,
+        status: visibility.status,
+        myTeam: visibility.myTeam,
+        playerCount: visibility.gamePlayers.size
+    });
+    
+    // Refresh markers with new visibility
+    refreshPlayerMarkers();
+}
+
+/**
+ * Clear game visibility state when leaving a game
+ */
+function clearGameVisibilityState() {
+    const visibility = AppState.gameVisibility;
+    
+    visibility.inGame = false;
+    visibility.gameId = null;
+    visibility.status = null;
+    visibility.myTeam = null;
+    visibility.gamePlayers.clear();
+    
+    console.log('[Visibility] Cleared game state - showing all ready players');
+    
+    // Refresh markers with new visibility
+    refreshPlayerMarkers();
+}
+
+/**
+ * Refresh all player markers based on current visibility state
+ * Removes markers that should be hidden, adds markers that should be shown
+ */
+function refreshPlayerMarkers() {
+    if (!window.Maps) return;
+    
+    // Go through all known users and update their visibility
+    AppState.otherUsers.forEach((userData, odeid) => {
+        if (shouldShowPlayerMarker(odeid, userData)) {
+            // Show marker
+            updateUserMarker(odeid, userData.lat, userData.lng);
+        } else {
+            // Hide marker
+            window.Maps.removeUserMarker(odeid);
+        }
+    });
+    
+    console.log('[Visibility] Refreshed player markers');
+}
+
 // ==================== DATABASE LISTENERS ====================
 
 async function setupDatabaseListeners() {
@@ -649,16 +802,20 @@ async function setupDatabaseListeners() {
             // onUserAdded
             (visitorId, data) => {
                 if (data) {
-                    AppState.otherUsers.set(visitorId, {
+                    const userData = {
                         lat: data.lat,
                         lng: data.lng,
                         timestamp: data.timestamp || Date.now(),
                         ready: !!data.ready,
                         username: data.username || null,
                         avatar: data.avatar || null
-                    });
+                    };
+                    AppState.otherUsers.set(visitorId, userData);
                     
-                    updateUserMarker(visitorId, data.lat, data.lng);
+                    // Only show marker if visibility rules allow
+                    if (shouldShowPlayerMarker(visitorId, userData)) {
+                        updateUserMarker(visitorId, data.lat, data.lng);
+                    }
                     updateUsersList();
                     calculateDistances();
                 }
@@ -666,16 +823,23 @@ async function setupDatabaseListeners() {
             // onUserChanged
             (visitorId, data) => {
                 if (data) {
-                    AppState.otherUsers.set(visitorId, {
+                    const userData = {
                         lat: data.lat,
                         lng: data.lng,
                         timestamp: data.timestamp || Date.now(),
                         ready: !!data.ready,
                         username: data.username || null,
                         avatar: data.avatar || null
-                    });
+                    };
+                    AppState.otherUsers.set(visitorId, userData);
                     
-                    updateUserMarker(visitorId, data.lat, data.lng);
+                    // Only show/update marker if visibility rules allow
+                    if (shouldShowPlayerMarker(visitorId, userData)) {
+                        updateUserMarker(visitorId, data.lat, data.lng);
+                    } else {
+                        // Hide marker if visibility changed (e.g., ready status changed)
+                        window.Maps.removeUserMarker(visitorId);
+                    }
                     updateUsersList();
                     calculateDistances();
                 }
@@ -1205,7 +1369,154 @@ function handlePoiListClick(event) {
         focusPoiOnMap(poiId);
     } else if (action === 'remove') {
         removePoiById(poiId);
+    } else if (action === 'distance') {
+        handlePoiDistanceClick(actionBtn);
     }
+}
+
+/**
+ * Handle click on POI distance button - toggles distance on/off
+ * @param {HTMLElement} btn - The button element
+ */
+function handlePoiDistanceClick(btn) {
+    const poiId = btn.dataset.poiId;
+    const poiLat = parseFloat(btn.dataset.lat);
+    const poiLng = parseFloat(btn.dataset.lng);
+    
+    const displayEl = document.getElementById(`poi-distance-${poiId}`);
+    if (!displayEl) return;
+    
+    // Toggle off if already showing
+    if (displayEl.classList.contains('show')) {
+        displayEl.classList.remove('show');
+        setTimeout(() => {
+            displayEl.style.display = 'none';
+        }, 300);
+        return;
+    }
+    
+    // Check if we have current location
+    if (!AppState.currentLocation) {
+        // Try to get current location
+        if (window.Geolocation && window.Geolocation.getCurrentPosition) {
+            window.Geolocation.getCurrentPosition(
+                (location) => {
+                    AppState.currentLocation = { lat: location.lat, lng: location.lng };
+                    fitMapToBothPoints(AppState.currentLocation.lat, AppState.currentLocation.lng, poiLat, poiLng);
+                    calculateAndShowPoiDistance(poiLat, poiLng, displayEl);
+                },
+                () => {
+                    // No location - just center on POI
+                    if (window.Maps && window.Maps.centerMapOnLocation) {
+                        window.Maps.centerMapOnLocation(poiLat, poiLng, 16);
+                    }
+                    showPoiDistanceError(displayEl, 'Location unavailable');
+                }
+            );
+        } else {
+            if (window.Maps && window.Maps.centerMapOnLocation) {
+                window.Maps.centerMapOnLocation(poiLat, poiLng, 16);
+            }
+            showPoiDistanceError(displayEl, 'Enable tracking first');
+        }
+        return;
+    }
+    
+    // Fit map to show both player and POI
+    fitMapToBothPoints(AppState.currentLocation.lat, AppState.currentLocation.lng, poiLat, poiLng);
+    calculateAndShowPoiDistance(poiLat, poiLng, displayEl);
+}
+
+/**
+ * Calculate and display distance to POI
+ */
+function calculateAndShowPoiDistance(poiLat, poiLng, displayEl) {
+    if (!AppState.currentLocation) {
+        showPoiDistanceError(displayEl, 'Location unavailable');
+        return;
+    }
+    
+    const distance = window.DistanceCalculator.haversineDistance(
+        AppState.currentLocation.lat,
+        AppState.currentLocation.lng,
+        poiLat,
+        poiLng
+    );
+    
+    if (distance === null) {
+        showPoiDistanceError(displayEl, 'Calculation error');
+        return;
+    }
+    
+    const formatted = window.DistanceCalculator.formatDistance(distance);
+    
+    displayEl.querySelector('.distance-value').textContent = formatted.value;
+    displayEl.querySelector('.distance-unit').textContent = formatted.unit;
+    displayEl.style.display = 'flex';
+    displayEl.classList.add('show');
+    displayEl.classList.remove('error');
+}
+
+/**
+ * Fit map bounds to show both player and target point
+ * @param {number} playerLat - Player latitude
+ * @param {number} playerLng - Player longitude
+ * @param {number} targetLat - Target (POI/landmark) latitude
+ * @param {number} targetLng - Target (POI/landmark) longitude
+ */
+function fitMapToBothPoints(playerLat, playerLng, targetLat, targetLng) {
+    const map = window.Maps ? window.Maps.getMapInstance() : null;
+    if (!map || typeof google === 'undefined') {
+        // Fallback to centering on target
+        if (window.Maps && window.Maps.centerMapOnLocation) {
+            window.Maps.centerMapOnLocation(targetLat, targetLng, 16);
+        }
+        return;
+    }
+    
+    try {
+        const bounds = new google.maps.LatLngBounds();
+        bounds.extend({ lat: playerLat, lng: playerLng });
+        bounds.extend({ lat: targetLat, lng: targetLng });
+        
+        // Fit bounds with padding
+        map.fitBounds(bounds, {
+            top: 50,
+            right: 50,
+            bottom: 50,
+            left: 50
+        });
+        
+        // Limit max zoom so we don't zoom in too much when points are close
+        const listener = google.maps.event.addListenerOnce(map, 'bounds_changed', () => {
+            if (map.getZoom() > 17) {
+                map.setZoom(17);
+            }
+        });
+    } catch (error) {
+        console.error('Error fitting map bounds:', error);
+        // Fallback to centering on target
+        if (window.Maps && window.Maps.centerMapOnLocation) {
+            window.Maps.centerMapOnLocation(targetLat, targetLng, 16);
+        }
+    }
+}
+
+/**
+ * Show error in POI distance display
+ */
+function showPoiDistanceError(displayEl, message) {
+    displayEl.querySelector('.distance-value').textContent = message;
+    displayEl.querySelector('.distance-unit').textContent = '';
+    displayEl.style.display = 'flex';
+    displayEl.classList.add('show', 'error');
+    
+    setTimeout(() => {
+        displayEl.classList.remove('show', 'error');
+        setTimeout(() => {
+            displayEl.style.display = 'none';
+        }, 300);
+    }, 3000);
 }
 
 function focusPoiOnMap(poiId) {
@@ -1285,7 +1596,12 @@ function renderPoiList() {
                 <div class="poi-item-actions">
                     <button type="button" class="btn-tertiary" data-poi-action="focus" data-poi-id="${poi.id}">View</button>
                     ${canDelete ? `<button type="button" class="btn-tertiary danger" data-poi-action="remove" data-poi-id="${poi.id}">Remove</button>` : ''}
+                    <button type="button" class="btn-tertiary distance" data-poi-action="distance" data-poi-id="${poi.id}" data-lat="${poi.lat}" data-lng="${poi.lng}">📏 Distance</button>
                 </div>
+            </div>
+            <div class="poi-distance-display" id="poi-distance-${poi.id}" style="display: none;">
+                <span class="distance-value">---</span>
+                <span class="distance-unit"></span>
             </div>
         `;
 
@@ -1763,6 +2079,9 @@ function onGameStarted(gameId, gameData) {
     AppState.activeGameId = gameId;
     AppState.activeGameData = gameData;
     
+    // Update visibility state - now in_progress, show only teammates
+    updateGameVisibilityState(gameId, gameData);
+    
     // Hide any open modals
     const modals = document.querySelectorAll('.modal-overlay.active');
     modals.forEach(modal => {
@@ -1822,8 +2141,289 @@ window.addEventListener('gameStarted', (event) => {
     onGameStarted(gameId, gameData);
 });
 
+// Listen for game joined event (entering lobby)
+window.addEventListener('gameJoined', (event) => {
+    const { gameId, gameData } = event.detail;
+    console.log('[App] Game joined:', gameId);
+    updateGameVisibilityState(gameId, gameData);
+});
+
+// Listen for game left event
+window.addEventListener('gameLeft', () => {
+    console.log('[App] Game left');
+    clearGameVisibilityState();
+    
+    // Clear game-related state
+    AppState.activeGameId = null;
+    AppState.activeGameData = null;
+    
+    // Hide landmarks section
+    const landmarksSection = document.getElementById('landmarksSection');
+    if (landmarksSection) {
+        landmarksSection.style.display = 'none';
+    }
+});
+
+// Listen for game data updates (team changes, status changes)
+window.addEventListener('gameDataUpdated', (event) => {
+    const { gameId, gameData } = event.detail;
+    console.log('[App] Game data updated:', gameId, gameData?.status);
+    updateGameVisibilityState(gameId, gameData);
+});
+
 // Expose onGameStarted for direct calls from GameSession
 window.onGameStarted = onGameStarted;
+
+// ==================== GAME LANDMARKS UI ====================
+
+/**
+ * Initialize landmarks section when game starts
+ * @param {string} gameId - Game ID
+ * @param {object} gameData - Game data from Firebase
+ */
+function initializeLandmarksSection(gameId, gameData) {
+    const section = document.getElementById('landmarksSection');
+    if (!section) return;
+    
+    // Show the landmarks section
+    section.style.display = 'block';
+    
+    // Store game reference for distance calculations
+    AppState.activeGameId = gameId;
+    AppState.activeGameData = gameData;
+    
+    // Render landmarks
+    renderGameLandmarks(gameData);
+    
+    // Setup listener for landmark updates
+    if (window.GameManager) {
+        window.GameManager.listenToGame(gameId, (updatedGame) => {
+            if (updatedGame) {
+                AppState.activeGameData = updatedGame;
+                renderGameLandmarks(updatedGame);
+            }
+        });
+    }
+}
+
+/**
+ * Render game landmarks in the sidebar
+ * @param {object} gameData - Game data with landmarks
+ */
+function renderGameLandmarks(gameData) {
+    const listContainer = document.getElementById('landmarksList');
+    const progressBar = document.getElementById('landmarksProgressBar');
+    const progressText = document.getElementById('landmarksProgressText');
+    
+    if (!listContainer) return;
+    
+    const currentUser = AppState.currentUser;
+    if (!currentUser || !gameData) {
+        listContainer.innerHTML = '<p class="empty-state">No landmarks available</p>';
+        return;
+    }
+    
+    // Get player data
+    const player = gameData.players?.[currentUser.username];
+    if (!player) {
+        listContainer.innerHTML = '<p class="empty-state">Player data not found</p>';
+        return;
+    }
+    
+    // Use VisibilityController to get visible landmarks
+    let visibleLandmarks = [];
+    if (window.Visibility) {
+        const controller = window.Visibility.createController(gameData, player);
+        visibleLandmarks = controller.getVisibleLandmarks();
+    } else {
+        // Fallback: get all landmarks
+        visibleLandmarks = gameData.landmarks ? Object.values(gameData.landmarks) : [];
+    }
+    
+    if (visibleLandmarks.length === 0) {
+        listContainer.innerHTML = '<p class="empty-state">No landmarks assigned to you</p>';
+        if (progressBar) progressBar.style.width = '0%';
+        if (progressText) progressText.textContent = '0/0 visited';
+        return;
+    }
+    
+    // Calculate progress (for hiders)
+    const visitedIds = player.visitedLandmarks || [];
+    const visitedCount = visibleLandmarks.filter(lm => visitedIds.includes(lm.id)).length;
+    const totalCount = visibleLandmarks.length;
+    const progressPercent = totalCount > 0 ? Math.round((visitedCount / totalCount) * 100) : 0;
+    
+    // Update progress bar
+    if (progressBar) progressBar.style.width = `${progressPercent}%`;
+    if (progressText) progressText.textContent = `${visitedCount}/${totalCount} visited`;
+    
+    // Render landmarks
+    const fragment = document.createDocumentFragment();
+    
+    visibleLandmarks.forEach(landmark => {
+        const isVisited = visitedIds.includes(landmark.id);
+        
+        const item = document.createElement('div');
+        item.className = `landmark-item${isVisited ? ' visited' : ''}`;
+        item.dataset.landmarkId = landmark.id;
+        
+        const statusIcon = isVisited ? '✓' : '📍';
+        const statusClass = isVisited ? 'visited-icon' : 'pending-icon';
+        
+        item.innerHTML = `
+            <div class="landmark-item-main">
+                <span class="landmark-status ${statusClass}">${statusIcon}</span>
+                <div class="landmark-item-text">
+                    <div class="landmark-item-name">${escapeHtml(landmark.name || 'Unnamed Landmark')}</div>
+                    <div class="landmark-item-address">${escapeHtml(landmark.address || '')}</div>
+                </div>
+            </div>
+            <div class="landmark-item-actions">
+                <button type="button" class="btn-distance" data-landmark-id="${landmark.id}" data-lat="${landmark.lat}" data-lng="${landmark.lng}" title="Show distance">
+                    📏 Distance
+                </button>
+                <div class="landmark-distance-display" id="distance-${landmark.id}" style="display: none;">
+                    <span class="distance-value">---</span>
+                    <span class="distance-unit"></span>
+                </div>
+            </div>
+        `;
+        
+        fragment.appendChild(item);
+    });
+    
+    listContainer.innerHTML = '';
+    listContainer.appendChild(fragment);
+    
+    // Add click handlers for distance buttons
+    listContainer.querySelectorAll('.btn-distance').forEach(btn => {
+        btn.addEventListener('click', handleDistanceButtonClick);
+    });
+}
+
+/**
+ * Handle click on distance button - toggles distance display on/off and zooms map
+ * @param {Event} event - Click event
+ */
+function handleDistanceButtonClick(event) {
+    const btn = event.currentTarget;
+    const landmarkId = btn.dataset.landmarkId;
+    const landmarkLat = parseFloat(btn.dataset.lat);
+    const landmarkLng = parseFloat(btn.dataset.lng);
+    
+    const displayEl = document.getElementById(`distance-${landmarkId}`);
+    if (!displayEl) return;
+    
+    // Toggle off if already showing
+    if (displayEl.classList.contains('show')) {
+        displayEl.classList.remove('show');
+        setTimeout(() => {
+            displayEl.style.display = 'none';
+        }, 300);
+        return;
+    }
+    
+    // Check if we have current location
+    if (!AppState.currentLocation) {
+        // Try to get current location
+        if (window.Geolocation && window.Geolocation.getCurrentPosition) {
+            window.Geolocation.getCurrentPosition(
+                (location) => {
+                    AppState.currentLocation = { lat: location.lat, lng: location.lng };
+                    fitMapToBothPoints(AppState.currentLocation.lat, AppState.currentLocation.lng, landmarkLat, landmarkLng);
+                    calculateAndShowDistance(landmarkLat, landmarkLng, displayEl);
+                },
+                () => {
+                    // No location - just center on landmark
+                    if (window.Maps && window.Maps.centerMapOnLocation) {
+                        window.Maps.centerMapOnLocation(landmarkLat, landmarkLng, 16);
+                    }
+                    showDistanceError(displayEl, 'Location unavailable');
+                }
+            );
+        } else {
+            if (window.Maps && window.Maps.centerMapOnLocation) {
+                window.Maps.centerMapOnLocation(landmarkLat, landmarkLng, 16);
+            }
+            showDistanceError(displayEl, 'Enable tracking first');
+        }
+        return;
+    }
+    
+    // Fit map to show both player and landmark
+    fitMapToBothPoints(AppState.currentLocation.lat, AppState.currentLocation.lng, landmarkLat, landmarkLng);
+    calculateAndShowDistance(landmarkLat, landmarkLng, displayEl);
+}
+
+/**
+ * Calculate distance and show in the display element
+ * @param {number} landmarkLat - Landmark latitude
+ * @param {number} landmarkLng - Landmark longitude
+ * @param {HTMLElement} displayEl - Element to show distance in
+ */
+function calculateAndShowDistance(landmarkLat, landmarkLng, displayEl) {
+    if (!AppState.currentLocation) {
+        showDistanceError(displayEl, 'Location unavailable');
+        return;
+    }
+    
+    const distance = window.DistanceCalculator.haversineDistance(
+        AppState.currentLocation.lat,
+        AppState.currentLocation.lng,
+        landmarkLat,
+        landmarkLng
+    );
+    
+    if (distance === null) {
+        showDistanceError(displayEl, 'Calculation error');
+        return;
+    }
+    
+    const formatted = window.DistanceCalculator.formatDistance(distance);
+    
+    displayEl.querySelector('.distance-value').textContent = formatted.value;
+    displayEl.querySelector('.distance-unit').textContent = formatted.unit;
+    displayEl.style.display = 'flex';
+    displayEl.classList.add('show');
+    displayEl.classList.remove('error');
+}
+
+/**
+ * Show error message in distance display
+ * @param {HTMLElement} displayEl - Element to show error in
+ * @param {string} message - Error message
+ */
+function showDistanceError(displayEl, message) {
+    displayEl.querySelector('.distance-value').textContent = message;
+    displayEl.querySelector('.distance-unit').textContent = '';
+    displayEl.style.display = 'flex';
+    displayEl.classList.add('show', 'error');
+    
+    setTimeout(() => {
+        displayEl.classList.remove('show', 'error');
+        setTimeout(() => {
+            displayEl.style.display = 'none';
+        }, 300);
+    }, 3000);
+}
+
+/**
+ * Hide landmarks section (when game ends or player leaves)
+ */
+function hideLandmarksSection() {
+    const section = document.getElementById('landmarksSection');
+    if (section) {
+        section.style.display = 'none';
+    }
+    AppState.activeGameId = null;
+    AppState.activeGameData = null;
+}
+
+// Listen for game started to initialize landmarks
+window.addEventListener('gameInProgress', (event) => {
+    const { gameId, gameData } = event.detail;
+    initializeLandmarksSection(gameId, gameData);
+});
 
 // ==================== CLEANUP ====================
 
