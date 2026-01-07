@@ -124,4 +124,3 @@ flowchart TD
 - `fix-close-vs-leave`: Change close button to hide-only; leave button performs `GameManager.leaveGame`.
 - `host-ready-starts`: On host Ready, set ready and call `GameManager.startGame`, then close lobby and enter play mode.
 - `relax-start-gating`: Update `canStartGame` / start prerequisites to allow your chosen start condition.
-- `listen-for-game-status`: Add listener that switches UI to gameplay when status becomes `in_progress`.

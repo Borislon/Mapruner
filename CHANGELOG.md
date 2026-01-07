@@ -1,6 +1,109 @@
 # Changelog
 
+## 2026-01-08
+
+### Feature: Dynamic Player Visibility Based on Game State
+
+Implemented a three-state player visibility system that controls which players are shown on the map based on the current game context. This prevents players from seeing opponents during games and improves the multiplayer experience.
+
+#### Visibility States
+
+| State | Condition | What You See |
+|-------|-----------|--------------|
+| **Not in Game** | Not logged in OR logged in but not joined a game | All "ready" players on the map |
+| **In Lobby** | Joined a game with status `lobby` | Only players in the same game |
+| **Game In Progress** | Game status is `in_progress` | Only teammates (or everyone if unassigned) |
+
+#### Implementation Details
+
+- **Visibility Filter**: New `shouldShowPlayerMarker()` function determines marker visibility based on current game state
+- **Real-time Updates**: Markers automatically refresh when:
+  - Joining or leaving a game
+  - Game status changes (lobby → in_progress)
+  - Team assignments change
+  - Players join or leave the game
+- **Self-marker Handling**: Your own marker is always shown (handled separately)
+
+#### Files Changed
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `gameVisibility` state to `AppState` (inGame, gameId, status, myTeam, gamePlayers)
+  - Added `shouldShowPlayerMarker()` - core visibility logic
+  - Added `updateGameVisibilityState()` - called when joining/updating game
+  - Added `clearGameVisibilityState()` - called when leaving game
+  - Added `refreshPlayerMarkers()` - refreshes all markers based on visibility
+  - Modified database listener callbacks to use visibility filter
+  - Added event listeners: `gameJoined`, `gameLeft`, `gameDataUpdated`
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added `gameJoined` event dispatch when creating/joining a game
+  - Added `gameLeft` event dispatch when leaving, kicked, or game deleted
+  - Added `gameDataUpdated` event dispatch when game/player data changes
+  - Added `dispatchPlayersUpdated()` helper for player change events
+
+#### How It Works
+
+1. **Before joining a game**: You see all players who have their "ready" status enabled
+2. **When you join a lobby**: Map refreshes to show only players in your game session
+3. **When game starts**: Map refreshes to show only your teammates
+4. **When you leave**: Map refreshes to show all ready players again
+
+---
+
 ## 2026-01-06
+
+### Feature: Distance Button for POIs and Landmarks
+
+Added a "📏 Distance" button to every POI and landmark. When clicked, it calculates and displays the distance between the player's current location and the point using the Haversine formula. **Works without starting a game.**
+
+#### New Features
+
+- **POI Distance Button**: Each POI in "Session Points of Interest" now has a distance button under View/Remove
+- **Game Landmarks Section**: New sidebar section that appears during active games showing assigned landmarks
+- **Progress Bar**: Visual indicator showing how many landmarks have been visited (for hiders)
+- **Distance Display**: Shows distance in meters (< 1km) or kilometers (≥ 1km) with smooth fade-in animation
+- **Auto-hide**: Distance display automatically fades out after 10 seconds
+- **Error Handling**: Shows helpful messages when location is unavailable
+
+#### Files Changed
+
+- **[index.html](index.html)**:
+  - Added `landmarksSection` with progress bar and landmarks list container
+  - Added markup for landmark items with distance buttons
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Updated `renderPoiList()` to add distance button to each POI
+  - Added `handlePoiDistanceClick()` to handle POI distance button clicks
+  - Added `calculateAndShowPoiDistance()` for POI distance calculation
+  - Added `showPoiDistanceError()` for POI error states
+  - Added `initializeLandmarksSection()` to setup landmarks UI when game starts
+  - Added `renderGameLandmarks()` to render visible landmarks based on player's team
+  - Added `handleDistanceButtonClick()` to handle landmark distance button clicks
+  - Added `calculateAndShowDistance()` using existing `DistanceCalculator.haversineDistance()`
+  - Listens to `gameInProgress` event to initialize landmarks
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.btn-tertiary.distance` styled button for POIs
+  - Added `.poi-distance-display` with fade animation
+  - Added `.landmarks-section` with accent border
+  - Added `.landmarks-progress` with animated progress bar
+  - Added `.landmark-item` with visited/pending states
+  - Added `.btn-distance` styled button for landmarks
+  - Added `.landmark-distance-display` with fade animation
+  - Added dark mode support for all new styles
+
+#### How It Works
+
+1. **For POIs (no game needed)**: Click "📏 Distance" on any POI to see how far you are
+2. **For Game Landmarks**: When a game starts, the landmarks section appears with distance buttons
+3. Clicking any distance button:
+   - **Adjusts map view** to show both player and POI/landmark in frame
+   - Uses the player's current GPS location (prompts if not tracking)
+   - Calculates distance using the Haversine formula
+   - Displays result with smooth animation (e.g., "250 m" or "1.5 km")
+4. **Toggle behavior**: Click button again to hide the distance display
+
+---
 
 ### Feature: Team Selection System in Lobby
 

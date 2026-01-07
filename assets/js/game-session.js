@@ -194,6 +194,12 @@ const GameSession = (function() {
             showLobbyModal(gameId);
 
             console.log(`Game created via GameManager: ${gameId}`);
+            
+            // Dispatch gameJoined event for visibility updates
+            const gameData = await window.GameManager.getGame(gameId);
+            window.dispatchEvent(new CustomEvent('gameJoined', {
+                detail: { gameId, gameData }
+            }));
 
         } catch (error) {
             console.error('Error creating game:', error);
@@ -317,6 +323,11 @@ const GameSession = (function() {
             showLobbyModal(gameId);
 
             console.log(`Joined game via GameManager: ${gameId}`);
+            
+            // Dispatch gameJoined event for visibility updates
+            window.dispatchEvent(new CustomEvent('gameJoined', {
+                detail: { gameId, gameData: game }
+            }));
 
         } catch (error) {
             console.error('Error joining game:', error);
@@ -407,6 +418,11 @@ const GameSession = (function() {
                 if (gameData.status === 'in_progress') {
                     handleGameStarted(gameData);
                 }
+                
+                // Dispatch gameDataUpdated for visibility updates (status, settings changes)
+                window.dispatchEvent(new CustomEvent('gameDataUpdated', {
+                    detail: { gameId, gameData }
+                }));
             });
             if (gameUnsub) {
                 state.unsubscribeFunctions.push(gameUnsub);
@@ -420,18 +436,24 @@ const GameSession = (function() {
                     state.players.set(username, playerData);
                     renderPlayersList();
                     renderTeamPlayers();
+                    // Dispatch visibility update for new player
+                    dispatchPlayersUpdated(gameId);
                 },
                 // onPlayerChanged
                 (username, playerData) => {
                     state.players.set(username, playerData);
                     renderPlayersList();
                     renderTeamPlayers();
+                    // Dispatch visibility update (team might have changed)
+                    dispatchPlayersUpdated(gameId);
                 },
                 // onPlayerRemoved
                 (username) => {
                     state.players.delete(username);
                     renderPlayersList();
                     renderTeamPlayers();
+                    // Dispatch visibility update for removed player
+                    dispatchPlayersUpdated(gameId);
                     
                     // Check if current user was removed
                     const currentUser = window.AppState?.currentUser;
@@ -447,6 +469,28 @@ const GameSession = (function() {
         } catch (error) {
             console.error('Error setting up game listeners:', error);
         }
+    }
+    
+    /**
+     * Dispatch players updated event for visibility updates
+     * Constructs gameData from current state
+     */
+    function dispatchPlayersUpdated(gameId) {
+        // Build players object from state.players Map
+        const playersObj = {};
+        state.players.forEach((playerData, username) => {
+            playersObj[username] = playerData;
+        });
+        
+        // Construct minimal gameData for visibility updates
+        const gameData = {
+            status: state.gameStatus,
+            players: playersObj
+        };
+        
+        window.dispatchEvent(new CustomEvent('gameDataUpdated', {
+            detail: { gameId, gameData }
+        }));
     }
 
     /**
@@ -950,6 +994,8 @@ const GameSession = (function() {
         if (!currentUser) {
             resetState();
             hideLobbyModal();
+            // Dispatch gameLeft event for visibility updates
+            window.dispatchEvent(new CustomEvent('gameLeft'));
             return;
         }
 
@@ -962,6 +1008,9 @@ const GameSession = (function() {
 
         resetState();
         hideLobbyModal();
+        
+        // Dispatch gameLeft event for visibility updates
+        window.dispatchEvent(new CustomEvent('gameLeft'));
     }
 
     /**
@@ -1000,6 +1049,8 @@ const GameSession = (function() {
         resetState();
         hideLobbyModal();
         showError('You have been removed from the game.');
+        // Dispatch gameLeft event for visibility updates
+        window.dispatchEvent(new CustomEvent('gameLeft'));
     }
 
     /**
@@ -1009,6 +1060,8 @@ const GameSession = (function() {
         resetState();
         hideLobbyModal();
         showError('The game has been closed by the host.');
+        // Dispatch gameLeft event for visibility updates
+        window.dispatchEvent(new CustomEvent('gameLeft'));
     }
 
     /**
