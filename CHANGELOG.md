@@ -2,6 +2,11 @@
 
 ## 2026-01-12
 
+### Fix: Railway Deployment
+
+- Removed Docker approach, added `nixpacks.toml` for simpler Railway deployment
+- Railway now uses Python's built-in HTTP server to serve static files
+
 ### Major: Automatic Cache Management and Update System
 
 Implemented a comprehensive solution to prevent users from seeing outdated app versions without manual intervention. Service Worker now automatically invalidates old caches on deployment and users receive a friendly notification when updates are available.
