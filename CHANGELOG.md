@@ -58,6 +58,8 @@ Implemented a comprehensive solution to prevent users from seeing outdated app v
   - Added `.sw-update-btn` for the refresh button with gradient background
   - Added `.sw-update-close-btn` for dismissing the notification
   - Added `slideIn` animation for smooth notification appearance
+
+- **Deploy (Railway)**: Added a `Dockerfile` (Python-based) and `.dockerignore` so Railway has `python` available and can run `python -m http.server $PORT --bind 0.0.0.0`.
   - Added dark mode support for all update notification styles
   - Added mobile responsive styles for small screens
 
