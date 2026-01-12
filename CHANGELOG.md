@@ -1,5 +1,86 @@
 # Changelog
 
+## 2026-01-12
+
+### Major: Automatic Cache Management and Update System
+
+Implemented a comprehensive solution to prevent users from seeing outdated app versions without manual intervention. Service Worker now automatically invalidates old caches on deployment and users receive a friendly notification when updates are available.
+
+#### Features
+
+1. **Version-Based Cache Invalidation**
+   - Service Worker now uses `CACHE_VERSION` constant to track cache versions
+   - Old caches are automatically deleted when a new version is deployed
+   - Cache names include version number (e.g., `maprunner-assets-cache-v1.1`)
+   - No manual cache clearing needed by users
+
+2. **Improved Caching Strategy**
+   - Changed from `StaleWhileRevalidate` to `NetworkFirst` for JavaScript and CSS
+   - Always attempts to fetch latest assets from network first
+   - Only falls back to cache if offline or network fails
+   - Ensures users always get the latest code and styles
+
+3. **Update Notification UI**
+   - Detects when a new Service Worker version is ready
+   - Shows non-intrusive toast notification in top-right corner
+   - Users can click "Refresh" to immediately reload with new version
+   - Can dismiss notification with close button (✕)
+   - Beautiful animation with emoji indicator
+
+4. **Consistent Asset Versioning**
+   - All script and CSS files now use `?v=1.1` query parameter
+   - Provides additional cache busting layer for browsers
+   - Makes version tracking explicit and easy to manage
+
+#### File Changes
+
+- **[service-worker.js](service-worker.js)**:
+  - Added `CACHE_VERSION` constant at top of file
+  - Added `getCacheName()` helper to include version in cache names
+  - Implemented `activate` event listener to clean up old caches
+  - Changed assets strategy from `StaleWhileRevalidate` to `NetworkFirst`
+  - Added comprehensive logging for debugging cache operations
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `registerServiceWorkerWithUpdates()` function that registers SW and listens for updates
+  - Added `showUpdateNotification()` that displays the update available toast
+  - Listens to `updatefound` and `controllerchange` events
+  - Provides "Refresh" button to reload page with new version
+  - Provides close button to dismiss notification
+
+- **[index.html](index.html)**:
+  - Updated CSS link to include `?v=1.1`
+  - Updated all script tags to use consistent `?v=1.1` version numbers
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.sw-update-notification` container with gradient styling
+  - Added `.sw-update-content` flex layout for notification content
+  - Added `.sw-update-btn` for the refresh button with gradient background
+  - Added `.sw-update-close-btn` for dismissing the notification
+  - Added `slideIn` animation for smooth notification appearance
+  - Added dark mode support for all update notification styles
+  - Added mobile responsive styles for small screens
+
+#### How It Works
+
+1. **On Deployment**: Update `CACHE_VERSION` in `service-worker.js` (e.g., from `1.0` to `1.1`)
+2. **When User Loads**: Browser downloads new Service Worker
+3. **Update Detected**: If version changed, new SW installs and becomes active
+4. **User Notified**: Toast appears in top-right saying "Update Available"
+5. **User Action**: 
+   - Click "Refresh" → Page reloads with new version immediately
+   - Click "✕" → Dismiss notification (will use new version on next page load)
+
+#### Benefits
+
+- Users never see outdated code (no more manual cache clearing)
+- Smooth, non-intrusive notification (doesn't block interaction)
+- Works offline (old version still available if network fails)
+- Automatic cleanup of old caches saves browser storage space
+- Developer-friendly: just update version number, everything else is automatic
+
+---
+
 ## 2026-01-08
 
 - **Bug Fix**: Fixed "Cannot read properties of undefined (reading 'assignTeamsRandomly')" error by adding missing `team-manager.js` script to `index.html`

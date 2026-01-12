@@ -2425,6 +2425,100 @@ window.addEventListener('gameInProgress', (event) => {
     initializeLandmarksSection(gameId, gameData);
 });
 
+// ==================== SERVICE WORKER UPDATE DETECTION ====================
+
+/**
+ * Register Service Worker and listen for updates
+ * Shows a notification when a new version is available
+ */
+async function registerServiceWorkerWithUpdates() {
+    if (!('serviceWorker' in navigator)) {
+        console.log('[SW] Service Worker not supported in this browser');
+        return;
+    }
+
+    try {
+        const registration = await navigator.serviceWorker.register('service-worker.js');
+        console.log('[SW] Service Worker registered successfully');
+
+        // Listen for when a new service worker is waiting to take over
+        registration.addEventListener('updatefound', () => {
+            const newWorker = registration.installing;
+            
+            newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    // New service worker is ready and there's already an active controller
+                    // This means an update is available
+                    showUpdateNotification();
+                }
+            });
+        });
+
+        // Also check if we're already controlling with a new version
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            console.log('[SW] Controller changed - new service worker is now active');
+        });
+
+    } catch (error) {
+        console.error('[SW] Service Worker registration failed:', error);
+    }
+}
+
+/**
+ * Show update notification toast
+ */
+function showUpdateNotification() {
+    console.log('[SW] Update available - showing notification');
+
+    let container = document.getElementById('swUpdateContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'swUpdateContainer';
+        container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:99999;';
+        document.body.appendChild(container);
+    }
+
+    const notification = document.createElement('div');
+    notification.className = 'sw-update-notification';
+    notification.innerHTML = `
+        <div class="sw-update-content">
+            <span class="sw-update-icon">✨</span>
+            <div class="sw-update-text">
+                <strong>Update Available</strong>
+                <p>A new version of the app is ready</p>
+            </div>
+            <button class="sw-update-btn" id="swUpdateRefreshBtn">Refresh</button>
+            <button class="sw-update-close-btn" id="swUpdateCloseBtn" aria-label="Close">✕</button>
+        </div>
+    `;
+
+    container.appendChild(notification);
+
+    // Trigger animation
+    setTimeout(() => {
+        notification.classList.add('show');
+    }, 100);
+
+    // Refresh button handler
+    const refreshBtn = document.getElementById('swUpdateRefreshBtn');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            window.location.reload();
+        });
+    }
+
+    // Close button handler
+    const closeBtn = document.getElementById('swUpdateCloseBtn');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                notification.remove();
+            }, 300);
+        });
+    }
+}
+
 // ==================== CLEANUP ====================
 
 window.addEventListener('beforeunload', () => {
@@ -2450,3 +2544,6 @@ window.AppState = AppState;
 
 // Expose showError for other modules
 window.showError = showError;
+
+// Register Service Worker with update detection
+registerServiceWorkerWithUpdates();
