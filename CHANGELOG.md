@@ -60,6 +60,7 @@ Implemented a comprehensive solution to prevent users from seeing outdated app v
   - Added `slideIn` animation for smooth notification appearance
 
 - **Deploy (Railway)**: Added a `Dockerfile` (Python-based) and `.dockerignore` so Railway has `python` available and can run `python -m http.server $PORT --bind 0.0.0.0`.
+- **Deploy (Railway)**: Exposed port `8000` in `Dockerfile` and added a `${PORT:-8000}` fallback to reduce “Application failed to respond” (target port mismatch) issues.
   - Added dark mode support for all update notification styles
   - Added mobile responsive styles for small screens
 
