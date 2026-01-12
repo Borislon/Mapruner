@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Real-time location tracking app",
   "scripts": {
-    "start": "npx serve -s -l $PORT ."
+    "start": "npx serve -s -l ${PORT:-8080} ."
   },
   "dependencies": {
     "serve": "^14.2.1"
