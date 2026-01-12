@@ -654,11 +654,12 @@ body {
     gap: 1rem;
 }
 
-.modal-label {
+.label.modal-label {
     font-weight: 600;
     font-size: 0.9rem;
     margin-bottom: 1.5rem;
     margin-top: 2rem;
+    padding-bottom: 20px!important;
 }
 
 .modal-label:first-of-type {

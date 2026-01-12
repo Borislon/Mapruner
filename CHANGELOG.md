@@ -2,6 +2,9 @@
 
 ## 2026-01-08
 
+- **Bug Fix**: Fixed "Cannot read properties of undefined (reading 'assignTeamsRandomly')" error by adding missing `team-manager.js` script to `index.html`
+- **CSS**: Added `padding-bottom: 20px` to `.modal-label` for improved spacing in modals
+
 ### Feature: Dynamic Player Visibility Based on Game State
 
 Implemented a three-state player visibility system that controls which players are shown on the map based on the current game context. This prevents players from seeing opponents during games and improves the multiplayer experience.

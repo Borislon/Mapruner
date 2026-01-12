@@ -123,4 +123,3 @@ flowchart TD
 - `wire-join-to-gamemanager`: Replace join-room code path to call `GameManager.joinGame` and load lobby state from `/games`.
 - `fix-close-vs-leave`: Change close button to hide-only; leave button performs `GameManager.leaveGame`.
 - `host-ready-starts`: On host Ready, set ready and call `GameManager.startGame`, then close lobby and enter play mode.
-- `relax-start-gating`: Update `canStartGame` / start prerequisites to allow your chosen start condition.
