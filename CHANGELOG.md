@@ -4,8 +4,9 @@
 
 ### Fix: Railway Deployment
 
-- Removed Docker approach, added `nixpacks.toml` for simpler Railway deployment
-- Railway now uses Python's built-in HTTP server to serve static files
+- Switched to Node.js static file server (`npx serve`) for Railway deployment
+- Added `package.json` with `serve` package for reliable static file hosting
+- Railway now uses Node.js instead of Python for better compatibility
 
 ### Major: Automatic Cache Management and Update System
 
