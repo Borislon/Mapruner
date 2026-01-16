@@ -2,6 +2,13 @@
 
 ## 2026-01-16
 
+### Fix: Map Auto-Resize Issue on Mobile
+
+- Fixed map auto-resizing every second during gameplay, which prevented users from zooming and panning
+- Map now only auto-fits bounds when NEW player markers are added, not on every position update
+- Players can now freely zoom and pan the map during gameplay without it resetting
+- Map still auto-fits when players first appear or are removed (good UX)
+
 ### Fix: Modal Responsive Sizing
 
 - Set all modal dialogs to 90% viewport width, 70% viewport height, with internal scrolling to stay within the viewport

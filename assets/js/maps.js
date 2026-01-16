@@ -126,6 +126,10 @@ async function updateUserMarker(userId, lat, lng, options = {}) {
             });
             
             userMarkers.set(userId, marker);
+            
+            // Only adjust map bounds when a NEW marker is added, not on every position update
+            // This allows users to zoom and pan without the map auto-resizing
+            adjustMapBounds();
         } else {
             const marker = userMarkers.get(userId);
             if (marker) {
@@ -133,10 +137,9 @@ async function updateUserMarker(userId, lat, lng, options = {}) {
                 marker.content = pinElement;
                 marker.title = label;
             }
+            // Do NOT call adjustMapBounds() here - only update marker position
+            // This prevents the map from auto-resizing on every player movement
         }
-        
-        // Adjust map bounds to show all markers
-        adjustMapBounds();
     } catch (error) {
     }
 }
