@@ -84,6 +84,27 @@ const GameSession = (function() {
         ui.blueTeamCount = document.getElementById('blueTeamCount');
         ui.redTeamCount = document.getElementById('redTeamCount');
         ui.unassignedCount = document.getElementById('unassignedCount');
+        
+        // Location controls
+        ui.locationsBtn = document.getElementById('locationsBtn');
+        ui.showLocationListToggle = document.getElementById('showLocationListToggle');
+        
+        // Location modal UI elements
+        ui.locationCountModal = document.getElementById('locationCountModal');
+        ui.locationCountInput = document.getElementById('locationCountInput');
+        ui.locationCountValue = document.getElementById('locationCountValue');
+        ui.locationCountForm = document.getElementById('locationCountForm');
+        ui.cancelLocationCountBtn = document.getElementById('cancelLocationCountBtn');
+        ui.continueLocationCountBtn = document.getElementById('continueLocationCountBtn');
+        
+        ui.locationSelectionModal = document.getElementById('locationSelectionModal');
+        ui.locationSelectionList = document.getElementById('locationSelectionList');
+        ui.locationSelectionCount = document.getElementById('locationSelectionCount');
+        ui.locationSelectionRequired = document.getElementById('locationSelectionRequired');
+        ui.randomLocationBtn = document.getElementById('randomLocationBtn');
+        ui.clearLocationBtn = document.getElementById('clearLocationBtn');
+        ui.cancelLocationSelectionBtn = document.getElementById('cancelLocationSelectionBtn');
+        ui.doneLocationSelectionBtn = document.getElementById('doneLocationSelectionBtn');
     }
 
     /**
@@ -143,8 +164,49 @@ const GameSession = (function() {
             ui.hideTeamsToggle.addEventListener('change', handleHideTeamsToggle);
         }
         
+        if (ui.locationsBtn) {
+            ui.locationsBtn.addEventListener('click', showLocationCountModal);
+        }
+        
+        if (ui.showLocationListToggle) {
+            ui.showLocationListToggle.addEventListener('change', handleShowLocationListToggle);
+        }
+        
         // Setup drag and drop for team columns
         setupTeamDragAndDrop();
+        
+        // Location modal event listeners
+        if (ui.locationCountInput) {
+            ui.locationCountInput.addEventListener('input', (e) => {
+                if (ui.locationCountValue) {
+                    ui.locationCountValue.textContent = e.target.value;
+                }
+            });
+        }
+        
+        if (ui.locationCountForm) {
+            ui.locationCountForm.addEventListener('submit', handleLocationCountSubmit);
+        }
+        
+        if (ui.cancelLocationCountBtn) {
+            ui.cancelLocationCountBtn.addEventListener('click', hideLocationCountModal);
+        }
+        
+        if (ui.randomLocationBtn) {
+            ui.randomLocationBtn.addEventListener('click', handleRandomLocationSelection);
+        }
+        
+        if (ui.clearLocationBtn) {
+            ui.clearLocationBtn.addEventListener('click', handleClearLocationSelection);
+        }
+        
+        if (ui.cancelLocationSelectionBtn) {
+            ui.cancelLocationSelectionBtn.addEventListener('click', hideLocationSelectionModal);
+        }
+        
+        if (ui.doneLocationSelectionBtn) {
+            ui.doneLocationSelectionBtn.addEventListener('click', handleLocationListDone);
+        }
     }
 
     /**
@@ -354,7 +416,7 @@ const GameSession = (function() {
     /**
      * Show lobby modal
      */
-    function showLobbyModal(gameId) {
+    async function showLobbyModal(gameId) {
         if (ui.lobbyModal) {
             ui.lobbyModal.classList.add('active');
             ui.lobbyModal.setAttribute('aria-hidden', 'false');
@@ -372,6 +434,20 @@ const GameSession = (function() {
         setTeamMode('manual'); // Default to manual
         renderTeamPlayers();
         updateTeamsVisibility();
+        
+        // Initialize location list settings
+        try {
+            const game = await window.GameManager.getGame(gameId);
+            if (game && game.settings?.locationListSettings) {
+                const visibleInLobby = game.settings.locationListSettings.visibleInLobby || false;
+                if (ui.showLocationListToggle) {
+                    ui.showLocationListToggle.checked = visibleInLobby;
+                }
+            }
+            renderLocationListButton();
+        } catch (error) {
+            console.error('Error loading location list settings:', error);
+        }
     }
 
     /**
@@ -423,6 +499,15 @@ const GameSession = (function() {
                 window.dispatchEvent(new CustomEvent('gameDataUpdated', {
                     detail: { gameId, gameData }
                 }));
+                
+                // Update location list button if settings changed
+                if (gameData.settings?.locationListSettings) {
+                    const visibleInLobby = gameData.settings.locationListSettings.visibleInLobby || false;
+                    if (ui.showLocationListToggle) {
+                        ui.showLocationListToggle.checked = visibleInLobby;
+                    }
+                    renderLocationListButton();
+                }
             });
             if (gameUnsub) {
                 state.unsubscribeFunctions.push(gameUnsub);
@@ -863,6 +948,35 @@ const GameSession = (function() {
     }
     
     /**
+     * Handle show location list toggle change
+     */
+    async function handleShowLocationListToggle() {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        const visibleInLobby = ui.showLocationListToggle?.checked || false;
+        
+        // Save to Firebase
+        try {
+            const game = await window.GameManager.getGame(state.currentRoom);
+            const currentSettings = game.settings?.locationListSettings || {};
+            
+            await window.GameManager.updateGameSettings(state.currentRoom, {
+                locationListSettings: {
+                    ...currentSettings,
+                    visibleInLobby: visibleInLobby
+                }
+            });
+            
+            console.log(`[LocationList] Visibility in lobby set to: ${visibleInLobby ? 'visible' : 'hidden'}`);
+            
+            // Update UI for all players
+            renderLocationListButton();
+        } catch (error) {
+            console.error('Error updating location list visibility:', error);
+        }
+    }
+    
+    /**
      * Update teams visibility based on state
      */
     function updateTeamsVisibility() {
@@ -1152,6 +1266,417 @@ const GameSession = (function() {
     function reopenLobby() {
         if (state.currentRoom && state.gameStatus === 'lobby') {
             showLobbyModal(state.currentRoom);
+        }
+    }
+    
+    // Location modal state
+    let locationSelectionState = {
+        requiredCount: 0,
+        selectedIds: new Set(),
+        availableLocations: []
+    };
+    
+    /**
+     * Show location count selection modal
+     */
+    function showLocationCountModal() {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        if (ui.locationCountModal) {
+            ui.locationCountModal.classList.add('active');
+            ui.locationCountModal.setAttribute('aria-hidden', 'false');
+            
+            // Reset to default value
+            if (ui.locationCountInput) {
+                ui.locationCountInput.value = 5;
+                if (ui.locationCountValue) {
+                    ui.locationCountValue.textContent = '5';
+                }
+            }
+        }
+    }
+    
+    /**
+     * Hide location count selection modal
+     */
+    function hideLocationCountModal() {
+        if (ui.locationCountModal) {
+            ui.locationCountModal.classList.remove('active');
+            ui.locationCountModal.setAttribute('aria-hidden', 'true');
+        }
+    }
+    
+    /**
+     * Handle location count form submission
+     */
+    async function handleLocationCountSubmit(event) {
+        event.preventDefault();
+        
+        if (!state.isHost || !state.currentRoom) return;
+        
+        const count = parseInt(ui.locationCountInput?.value || 5);
+        
+        if (count < 2 || count > 15) {
+            showError('Location count must be between 2 and 15');
+            return;
+        }
+        
+        try {
+            // Save count
+            await window.GameManager.setLocationListCount(state.currentRoom, count);
+            
+            // Hide count modal and show selection modal
+            hideLocationCountModal();
+            await showLocationSelectionModal(count);
+        } catch (error) {
+            console.error('Error setting location count:', error);
+            showError('Failed to set location count: ' + error.message);
+        }
+    }
+    
+    /**
+     * Show location selection modal
+     */
+    async function showLocationSelectionModal(requiredCount) {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        locationSelectionState.requiredCount = requiredCount;
+        locationSelectionState.selectedIds.clear();
+        
+        // Update required count display
+        if (ui.locationSelectionRequired) {
+            ui.locationSelectionRequired.textContent = requiredCount;
+        }
+        updateLocationSelectionCount();
+        
+        // Load available locations
+        try {
+            locationSelectionState.availableLocations = await window.GameManager.getAllAvailableLocations(state.currentRoom);
+            renderLocationSelectionList();
+        } catch (error) {
+            console.error('Error loading locations:', error);
+            showError('Failed to load locations: ' + error.message);
+            return;
+        }
+        
+        if (ui.locationSelectionModal) {
+            ui.locationSelectionModal.classList.add('active');
+            ui.locationSelectionModal.setAttribute('aria-hidden', 'false');
+        }
+    }
+    
+    /**
+     * Hide location selection modal
+     */
+    function hideLocationSelectionModal() {
+        if (ui.locationSelectionModal) {
+            ui.locationSelectionModal.classList.remove('active');
+            ui.locationSelectionModal.setAttribute('aria-hidden', 'true');
+        }
+        locationSelectionState.selectedIds.clear();
+        locationSelectionState.availableLocations = [];
+    }
+    
+    /**
+     * Render location selection list
+     */
+    function renderLocationSelectionList() {
+        if (!ui.locationSelectionList) return;
+        
+        if (locationSelectionState.availableLocations.length === 0) {
+            ui.locationSelectionList.innerHTML = '<p class="empty-state">No locations available. Add POIs or landmarks first.</p>';
+            return;
+        }
+        
+        const fragment = document.createDocumentFragment();
+        
+        locationSelectionState.availableLocations.forEach(location => {
+            const isSelected = locationSelectionState.selectedIds.has(location.id);
+            
+            const locationItem = document.createElement('div');
+            locationItem.className = `location-item ${isSelected ? 'selected' : ''}`;
+            locationItem.dataset.locationId = location.id;
+            
+            locationItem.innerHTML = `
+                <input type="checkbox" ${isSelected ? 'checked' : ''} data-location-id="${escapeHtml(location.id)}">
+                <div class="location-item-info">
+                    <div class="location-item-name">${escapeHtml(location.name)}</div>
+                    <div class="location-item-details">
+                        ${location.address ? `<span>${escapeHtml(location.address)}</span>` : ''}
+                        <span class="location-item-source">${location.source === 'poi' ? 'POI' : 'Landmark'}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Add click handler
+            const checkbox = locationItem.querySelector('input[type="checkbox"]');
+            checkbox.addEventListener('change', () => handleLocationToggle(location.id));
+            locationItem.addEventListener('click', (e) => {
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                    handleLocationToggle(location.id);
+                }
+            });
+            
+            fragment.appendChild(locationItem);
+        });
+        
+        ui.locationSelectionList.innerHTML = '';
+        ui.locationSelectionList.appendChild(fragment);
+    }
+    
+    /**
+     * Handle location toggle
+     */
+    function handleLocationToggle(locationId) {
+        if (locationSelectionState.selectedIds.has(locationId)) {
+            locationSelectionState.selectedIds.delete(locationId);
+        } else {
+            // Check if we've reached the required count
+            if (locationSelectionState.selectedIds.size >= locationSelectionState.requiredCount) {
+                showError(`You can only select ${locationSelectionState.requiredCount} locations`);
+                // Re-render to uncheck the checkbox
+                renderLocationSelectionList();
+                return;
+            }
+            locationSelectionState.selectedIds.add(locationId);
+        }
+        
+        updateLocationSelectionCount();
+        renderLocationSelectionList();
+    }
+    
+    /**
+     * Update location selection count display
+     */
+    function updateLocationSelectionCount() {
+        const selectedCount = locationSelectionState.selectedIds.size;
+        const requiredCount = locationSelectionState.requiredCount;
+        
+        if (ui.locationSelectionCount) {
+            ui.locationSelectionCount.textContent = selectedCount;
+        }
+        
+        if (ui.doneLocationSelectionBtn) {
+            ui.doneLocationSelectionBtn.disabled = selectedCount !== requiredCount;
+        }
+    }
+    
+    /**
+     * Handle random location selection
+     */
+    function handleRandomLocationSelection() {
+        const available = locationSelectionState.availableLocations;
+        const required = locationSelectionState.requiredCount;
+        
+        if (available.length < required) {
+            showError(`Not enough locations available. Need ${required}, but only ${available.length} available.`);
+            return;
+        }
+        
+        // Shuffle and select
+        const shuffled = [...available].sort(() => Math.random() - 0.5);
+        locationSelectionState.selectedIds.clear();
+        
+        for (let i = 0; i < required; i++) {
+            locationSelectionState.selectedIds.add(shuffled[i].id);
+        }
+        
+        updateLocationSelectionCount();
+        renderLocationSelectionList();
+    }
+    
+    /**
+     * Handle clear location selection
+     */
+    function handleClearLocationSelection() {
+        locationSelectionState.selectedIds.clear();
+        updateLocationSelectionCount();
+        renderLocationSelectionList();
+    }
+    
+    /**
+     * Handle location list done
+     */
+    async function handleLocationListDone() {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        const selectedIds = Array.from(locationSelectionState.selectedIds);
+        
+        if (selectedIds.length !== locationSelectionState.requiredCount) {
+            showError(`Please select exactly ${locationSelectionState.requiredCount} locations`);
+            return;
+        }
+        
+        try {
+            if (ui.doneLocationSelectionBtn) {
+                ui.doneLocationSelectionBtn.disabled = true;
+                ui.doneLocationSelectionBtn.textContent = 'Saving...';
+            }
+            
+            await window.GameManager.setLocationList(state.currentRoom, selectedIds);
+            
+            hideLocationSelectionModal();
+            showError('Location list saved successfully!', 'success');
+            
+            // Refresh lobby to show location list button for blue team
+            if (state.currentRoom) {
+                const game = await window.GameManager.getGame(state.currentRoom);
+                if (game) {
+                    renderLocationListButton();
+                }
+            }
+        } catch (error) {
+            console.error('Error saving location list:', error);
+            showError('Failed to save location list: ' + error.message);
+        } finally {
+            if (ui.doneLocationSelectionBtn) {
+                ui.doneLocationSelectionBtn.disabled = false;
+                ui.doneLocationSelectionBtn.textContent = 'Done';
+            }
+        }
+    }
+    
+    /**
+     * Render location list button for blue team (in lobby)
+     */
+    async function renderLocationListButton() {
+        if (!state.currentRoom) return;
+        
+        // Find or create location list button container
+        let locationListBtnContainer = document.getElementById('locationListBtnContainer');
+        if (!locationListBtnContainer) {
+            // Create container if it doesn't exist
+            locationListBtnContainer = document.createElement('div');
+            locationListBtnContainer.id = 'locationListBtnContainer';
+            locationListBtnContainer.className = 'location-list-btn-container';
+            
+            // Insert after teams section
+            const teamsSection = document.querySelector('.lobby-teams-section');
+            if (teamsSection && teamsSection.parentNode) {
+                teamsSection.parentNode.insertBefore(locationListBtnContainer, teamsSection.nextSibling);
+            }
+        }
+        
+        try {
+            const game = await window.GameManager.getGame(state.currentRoom);
+            const currentUser = window.AppState?.currentUser;
+            
+            if (!game || !currentUser) return;
+            
+            const gameMode = game.settings?.gameMode || 'landmarks';
+            const locationList = game.locationList || {};
+            const visibleInLobby = game.settings?.locationListSettings?.visibleInLobby || false;
+            
+            // Check if user is on blue team
+            const player = game.players?.[currentUser.username];
+            const isBlueTeam = player?.team === 'hiders';
+            
+            // Only show if location list mode is active, has locations, and user is blue team
+            if (gameMode === 'locationList' && Object.keys(locationList).length > 0 && isBlueTeam && visibleInLobby) {
+                locationListBtnContainer.innerHTML = `
+                    <button type="button" class="btn btn-primary" id="viewLocationListBtn">
+                        📍 View Location List
+                    </button>
+                `;
+                
+                const viewBtn = document.getElementById('viewLocationListBtn');
+                if (viewBtn) {
+                    viewBtn.addEventListener('click', () => showLocationListViewModal());
+                }
+                
+                locationListBtnContainer.style.display = 'block';
+            } else {
+                locationListBtnContainer.style.display = 'none';
+            }
+        } catch (error) {
+            console.error('Error rendering location list button:', error);
+        }
+    }
+    
+    /**
+     * Show location list view modal (for blue team in lobby)
+     */
+    async function showLocationListViewModal() {
+        if (!state.currentRoom) return;
+        
+        try {
+            const game = await window.GameManager.getGame(state.currentRoom);
+            const locationList = game.locationList || {};
+            
+            if (Object.keys(locationList).length === 0) {
+                showError('No locations in the list');
+                return;
+            }
+            
+            // Create or get modal
+            let viewModal = document.getElementById('locationListViewModal');
+            if (!viewModal) {
+                viewModal = document.createElement('div');
+                viewModal.id = 'locationListViewModal';
+                viewModal.className = 'modal-overlay';
+                viewModal.setAttribute('aria-hidden', 'true');
+                viewModal.innerHTML = `
+                    <div class="modal-card location-list-view-modal">
+                        <div class="modal-header">
+                            <h2>📍 Location List</h2>
+                            <button type="button" class="modal-close-btn" id="closeLocationListViewBtn">✕</button>
+                        </div>
+                        <div class="location-list-view-content" id="locationListViewContent">
+                            <p class="empty-state">Loading...</p>
+                        </div>
+                        <div class="location-list-view-actions">
+                            <button type="button" class="btn btn-primary" id="closeLocationListViewBtn2">Close</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(viewModal);
+                
+                // Add close handlers
+                const closeBtn1 = document.getElementById('closeLocationListViewBtn');
+                const closeBtn2 = document.getElementById('closeLocationListViewBtn2');
+                if (closeBtn1) closeBtn1.addEventListener('click', () => hideLocationListViewModal());
+                if (closeBtn2) closeBtn2.addEventListener('click', () => hideLocationListViewModal());
+            }
+            
+            // Render location list
+            const content = document.getElementById('locationListViewContent');
+            if (content) {
+                const locations = Object.values(locationList);
+                content.innerHTML = `
+                    <div class="location-list-progress">
+                        <p>You must visit all ${locations.length} locations to win</p>
+                    </div>
+                    <div class="location-list-items">
+                        ${locations.map((loc, index) => `
+                            <div class="location-list-item">
+                                <span class="location-number">${index + 1}</span>
+                                <div class="location-info">
+                                    <div class="location-name">${escapeHtml(loc.name)}</div>
+                                    ${loc.address ? `<div class="location-address">${escapeHtml(loc.address)}</div>` : ''}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            viewModal.classList.add('active');
+            viewModal.setAttribute('aria-hidden', 'false');
+        } catch (error) {
+            console.error('Error showing location list view:', error);
+            showError('Failed to load location list: ' + error.message);
+        }
+    }
+    
+    /**
+     * Hide location list view modal
+     */
+    function hideLocationListViewModal() {
+        const viewModal = document.getElementById('locationListViewModal');
+        if (viewModal) {
+            viewModal.classList.remove('active');
+            viewModal.setAttribute('aria-hidden', 'true');
         }
     }
 

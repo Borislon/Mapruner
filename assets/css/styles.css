@@ -1115,6 +1115,120 @@ body {
     border-top: 1px solid var(--border-color);
 }
 
+/* Location List Section (similar to landmarks) */
+.location-list-section {
+    background-color: var(--bg-tertiary);
+    border-top: 2px solid var(--primary-color);
+}
+
+.location-list-section h2 {
+    color: var(--primary-color);
+}
+
+.location-list-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.location-list-progress .progress-bar-container {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-secondary);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.location-list-progress .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+    transition: width 0.3s ease;
+}
+
+.location-list-progress .progress-text {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.location-list-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.location-list-item {
+    background: var(--poi-item-bg);
+    border-radius: 8px;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    transition: all 0.2s ease;
+}
+
+.location-list-item:hover {
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow-sm);
+}
+
+.location-list-item.visited {
+    background: var(--distance-closest-bg);
+    border-color: var(--success-color);
+}
+
+.location-list-item-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.location-status {
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.location-status.visited-icon {
+    color: var(--success-color);
+}
+
+.location-status.pending-icon {
+    color: var(--text-muted);
+}
+
+.location-list-item-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.location-list-item-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 0.2rem;
+    color: var(--text-primary);
+}
+
+.location-list-item-address {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.location-list-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border-color);
+}
+
 .btn-distance {
     background: var(--primary-color);
     color: white;
@@ -2515,6 +2629,314 @@ body {
     .game-choice-btn-icon {
         font-size: 2rem;
     }
+}
+
+/* Location Count Selection Modal */
+.location-count-modal {
+    max-width: 400px;
+}
+
+.location-count-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.location-count-controls input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--bg-secondary);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.location-count-controls input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.location-count-controls input[type="range"]::-webkit-slider-thumb:hover {
+    background: var(--primary-hover);
+}
+
+.location-count-controls input[type="range"]::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s ease;
+}
+
+.location-count-controls input[type="range"]::-moz-range-thumb:hover {
+    background: var(--primary-hover);
+}
+
+.location-count-display {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--primary-color);
+}
+
+.location-count-display #locationCountValue {
+    font-size: 2.5rem;
+    line-height: 1;
+}
+
+.location-count-label {
+    font-size: 1rem;
+    font-weight: normal;
+    color: var(--text-secondary);
+}
+
+.location-count-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.location-count-actions .btn {
+    flex: 1;
+    margin-top: 0;
+}
+
+/* Location Selection Modal */
+.location-selection-modal {
+    max-width: 600px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.location-selection-controls {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-shrink: 0;
+}
+
+.location-selection-controls .btn {
+    flex: 1;
+    margin-top: 0;
+}
+
+.location-selection-list {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 200px;
+    max-height: 400px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.5rem;
+    background: var(--bg-secondary);
+}
+
+.location-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    background: var(--bg-primary);
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.location-item:hover {
+    border-color: var(--primary-color);
+    background: var(--bg-tertiary);
+}
+
+.location-item.selected {
+    border-color: var(--primary-color);
+    background: var(--poi-confirm-bg);
+}
+
+.location-item input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.location-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.location-item-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.location-item-details {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.location-item-source {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+
+.location-selection-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-shrink: 0;
+}
+
+.location-selection-actions .btn {
+    flex: 1;
+    margin-top: 0;
+}
+
+.location-selection-actions .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .location-item.selected {
+    background: var(--poi-confirm-bg);
+}
+
+[data-theme="dark"] .location-item-source {
+    background: var(--bg-tertiary);
+}
+
+/* Location List Button Container (in lobby) */
+.location-list-btn-container {
+    margin: 1rem 0;
+    text-align: center;
+}
+
+.location-list-view-modal {
+    max-width: 500px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.location-list-view-content {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 200px;
+    max-height: 400px;
+    margin: 1rem 0;
+}
+
+.location-list-progress {
+    text-align: center;
+    padding: 1rem;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.location-list-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.location-list-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.location-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: white;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.location-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.location-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.location-address {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.location-list-view-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+    flex-shrink: 0;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 480px) {
+    .location-selection-modal {
+        max-width: calc(100% - 2rem);
+        max-height: 85vh;
+    }
+    
+    .location-selection-list {
+        max-height: 300px;
+    }
+    
+    .location-count-display #locationCountValue {
+        font-size: 2rem;
+    }
+    
+    .location-list-view-modal {
+        max-width: calc(100% - 2rem);
+        max-height: 85vh;
+    }
+    
+    .location-list-view-content {
+        max-height: 300px;
+    }
+}
     
     .game-choice-btn-title {
         font-size: 1.1rem;

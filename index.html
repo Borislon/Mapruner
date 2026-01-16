@@ -103,6 +103,20 @@
                     </div>
                 </section>
 
+                <!-- Location List Section (shown during active game for blue team) -->
+                <section class="location-list-section" id="locationListSection" style="display: none;">
+                    <h2>📍 Location List</h2>
+                    <div class="location-list-progress" id="locationListProgress">
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" id="locationListProgressBar" style="width: 0%"></div>
+                        </div>
+                        <span class="progress-text" id="locationListProgressText">0/0 visited</span>
+                    </div>
+                    <div id="locationListItems" class="location-list-items">
+                        <p class="empty-state">No locations assigned</p>
+                    </div>
+                </section>
+
                 <!-- Session POIs Section -->
                 <section class="poi-section">
                     <h2>Session Points of Interest</h2>
@@ -262,6 +276,18 @@
                         <span class="control-label">Hide Teams</span>
                     </div>
                 </div>
+                <div class="team-controls-row">
+                    <button type="button" class="btn btn-primary btn-sm" id="locationsBtn">
+                        📍 Locations
+                    </button>
+                    <div class="team-visibility-toggle">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="showLocationListToggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="control-label">Show Location List to Blue Team</span>
+                    </div>
+                </div>
             </div>
 
             <!-- Teams Section -->
@@ -345,6 +371,58 @@
                     <button type="submit" class="btn btn-primary" id="joinSubmitBtn">Join Game</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Location Count Selection Modal -->
+    <div class="modal-overlay" id="locationCountModal" aria-hidden="true">
+        <div class="modal-card location-count-modal" role="dialog" aria-modal="true" aria-labelledby="locationCountTitle">
+            <div class="modal-header">
+                <h2 id="locationCountTitle">📍 Select Location Count</h2>
+                <p class="modal-subtitle">Choose how many locations the blue team must visit (2-15)</p>
+            </div>
+            
+            <form id="locationCountForm" class="modal-form">
+                <label for="locationCountInput" class="modal-label">Number of Locations</label>
+                <div class="location-count-controls">
+                    <input type="range" id="locationCountInput" name="count" min="2" max="15" value="5" step="1">
+                    <div class="location-count-display">
+                        <span id="locationCountValue">5</span>
+                        <span class="location-count-label">locations</span>
+                    </div>
+                </div>
+                
+                <div class="location-count-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelLocationCountBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="continueLocationCountBtn">Continue</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Location Selection Modal -->
+    <div class="modal-overlay" id="locationSelectionModal" aria-hidden="true">
+        <div class="modal-card location-selection-modal" role="dialog" aria-modal="true" aria-labelledby="locationSelectionTitle">
+            <div class="modal-header">
+                <h2 id="locationSelectionTitle">📍 Select Locations</h2>
+                <p class="modal-subtitle">
+                    <span id="locationSelectionCount">0</span> of <span id="locationSelectionRequired">5</span> locations selected
+                </p>
+            </div>
+            
+            <div class="location-selection-controls">
+                <button type="button" class="btn btn-secondary" id="randomLocationBtn">🎲 Random</button>
+                <button type="button" class="btn btn-secondary" id="clearLocationBtn">Clear</button>
+            </div>
+            
+            <div class="location-selection-list" id="locationSelectionList">
+                <p class="empty-state">Loading locations...</p>
+            </div>
+            
+            <div class="location-selection-actions">
+                <button type="button" class="btn btn-secondary" id="cancelLocationSelectionBtn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="doneLocationSelectionBtn" disabled>Done</button>
+            </div>
         </div>
     </div>
 

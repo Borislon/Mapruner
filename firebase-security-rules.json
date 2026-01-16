@@ -103,6 +103,13 @@
           "jokersEnabled": { ".validate": "newData.isBoolean()" },
           "interTeamChat": { ".validate": "newData.isBoolean()" },
           "teamsHidden": { ".validate": "newData.isBoolean()" },
+          "gameMode": { ".validate": "newData.isString() && (newData.val() == 'landmarks' || newData.val() == 'locationList')" },
+          "locationListSettings": {
+            ".validate": "newData.hasChildren(['count', 'visibleInLobby', 'selectedLocationIds'])",
+            "count": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 15" },
+            "visibleInLobby": { ".validate": "newData.isBoolean()" },
+            "selectedLocationIds": { ".validate": "true" }
+          },
           "minPlayers": { ".validate": "newData.isNumber() && newData.val() >= 1" },
           "maxPlayers": { ".validate": "newData.isNumber() && newData.val() >= 1" }
         },
@@ -119,6 +126,7 @@
             "eliminatedAt": { ".validate": "newData.isNumber() || newData.val() == null" },
             "points": { ".validate": "newData.isNumber()" },
             "visitedLandmarks": { ".validate": "true" },
+            "visitedLocations": { ".validate": "true" },
             "jokersUsed": { ".validate": "newData.isNumber()" }
           }
         },
@@ -135,6 +143,19 @@
             "visitedBy": { ".validate": "true" },
             "visibleToSeekers": { ".validate": "newData.isBoolean()" },
             "order": { ".validate": "newData.isNumber()" }
+          }
+        },
+        "locationList": {
+          "$locationId": {
+            ".validate": "newData.hasChildren(['id', 'name', 'lat', 'lng'])",
+            "id": { ".validate": "newData.isString()" },
+            "name": { ".validate": "newData.isString()" },
+            "lat": { ".validate": "newData.isNumber()" },
+            "lng": { ".validate": "newData.isNumber()" },
+            "address": { ".validate": "newData.isString()" },
+            "description": { ".validate": "newData.isString()" },
+            "source": { ".validate": "newData.isString() && (newData.val() == 'poi' || newData.val() == 'landmark')" },
+            "visitedBy": { ".validate": "true" }
           }
         },
         "chat": {

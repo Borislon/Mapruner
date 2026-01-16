@@ -21,7 +21,13 @@ const DEFAULT_GAME_SETTINGS = {
     jokersEnabled: true,
     interTeamChat: false,
     minPlayers: 1, // Allow host-only start by default
-    maxPlayers: 10
+    maxPlayers: 10,
+    gameMode: 'landmarks', // 'landmarks' | 'locationList'
+    locationListSettings: {
+        count: 0,
+        visibleInLobby: false,
+        selectedLocationIds: []
+    }
 };
 
 let firebaseGameModule = null;
@@ -179,6 +185,7 @@ async function joinGame(gameId, username, odeid) {
         eliminatedAt: null,
         points: 0,
         visitedLandmarks: [],
+        visitedLocations: [],
         jokersUsed: 0
     };
     
@@ -374,10 +381,19 @@ function canStartGame(game, hostOnlyStart = true) {
         return { canStart: false, reason: 'Need at least 1 Seeker' };
     }
     
-    // Check landmarks
-    const landmarks = game.landmarks ? Object.values(game.landmarks) : [];
-    if (landmarks.length < 1) {
-        return { canStart: false, reason: 'Need at least 1 landmark' };
+    // Check landmarks or location list based on game mode
+    const gameMode = game.settings?.gameMode || 'landmarks';
+    if (gameMode === 'locationList') {
+        const locationList = game.locationList ? Object.keys(game.locationList) : [];
+        const requiredCount = game.settings?.locationListSettings?.count || 0;
+        if (locationList.length < requiredCount || requiredCount < 2) {
+            return { canStart: false, reason: `Need at least ${requiredCount} locations in location list` };
+        }
+    } else {
+        const landmarks = game.landmarks ? Object.values(game.landmarks) : [];
+        if (landmarks.length < 1) {
+            return { canStart: false, reason: 'Need at least 1 landmark' };
+        }
     }
     
     return { canStart: true, reason: 'Ready to start' };
@@ -777,6 +793,302 @@ async function getAvailablePois() {
     }));
 }
 
+/**
+ * Set game mode (landmarks or locationList)
+ * @param {string} gameId - Game code
+ * @param {string} mode - 'landmarks' | 'locationList'
+ */
+async function setGameMode(gameId, mode) {
+    const db = await getDb();
+    const dbModule = await loadGameModule();
+    
+    // Update game mode
+    await updateGameSettings(gameId, { gameMode: mode });
+    
+    // Auto-clear the other mode's data
+    if (mode === 'locationList') {
+        // Clear landmarks
+        const game = await getGame(gameId);
+        if (game.landmarks) {
+            const landmarksRef = dbModule.ref(db, `games/${gameId}/landmarks`);
+            await dbModule.remove(landmarksRef);
+        }
+    } else {
+        // Clear location list
+        const game = await getGame(gameId);
+        if (game.locationList) {
+            const locationListRef = dbModule.ref(db, `games/${gameId}/locationList`);
+            await dbModule.remove(locationListRef);
+        }
+        // Clear location list settings
+        await updateGameSettings(gameId, {
+            locationListSettings: {
+                count: 0,
+                visibleInLobby: false,
+                selectedLocationIds: []
+            }
+        });
+    }
+    
+    return { success: true };
+}
+
+/**
+ * Set location list count
+ * @param {string} gameId - Game code
+ * @param {number} count - Number of locations (2-15)
+ */
+async function setLocationListCount(gameId, count) {
+    if (count < 2 || count > 15) {
+        return { success: false, error: 'Location count must be between 2 and 15' };
+    }
+    
+    const game = await getGame(gameId);
+    const currentSettings = game.settings?.locationListSettings || {};
+    
+    await updateGameSettings(gameId, {
+        locationListSettings: {
+            ...currentSettings,
+            count: count
+        }
+    });
+    
+    return { success: true };
+}
+
+/**
+ * Set location list - saves selected locations to game
+ * @param {string} gameId - Game code
+ * @param {Array<string>} locationIds - Array of location IDs (from POIs or landmarks)
+ */
+async function setLocationList(gameId, locationIds) {
+    const db = await getDb();
+    const dbModule = await loadGameModule();
+    
+    // First, get all available locations (POIs + game landmarks)
+    const pois = await getAvailablePois();
+    const game = await getGame(gameId);
+    const gameLandmarks = game.landmarks ? Object.values(game.landmarks) : [];
+    
+    // Build a map of all available locations
+    const locationMap = new Map();
+    
+    // Add POIs
+    pois.forEach(poi => {
+        locationMap.set(poi.id, {
+            id: poi.id,
+            name: poi.name,
+            lat: poi.lat,
+            lng: poi.lng,
+            address: poi.address || '',
+            description: poi.description || '',
+            source: 'poi'
+        });
+    });
+    
+    // Add game landmarks
+    gameLandmarks.forEach(landmark => {
+        locationMap.set(landmark.id, {
+            id: landmark.id,
+            name: landmark.name,
+            lat: landmark.lat,
+            lng: landmark.lng,
+            address: landmark.address || '',
+            description: landmark.description || '',
+            source: 'landmark'
+        });
+    });
+    
+    // Clear existing location list
+    const locationListRef = dbModule.ref(db, `games/${gameId}/locationList`);
+    await dbModule.remove(locationListRef);
+    
+    // Add selected locations
+    const locationListData = {};
+    for (const locationId of locationIds) {
+        const location = locationMap.get(locationId);
+        if (location) {
+            locationListData[locationId] = {
+                id: location.id,
+                name: location.name,
+                lat: location.lat,
+                lng: location.lng,
+                address: location.address,
+                description: location.description,
+                source: location.source,
+                visitedBy: []
+            };
+        }
+    }
+    
+    await dbModule.set(locationListRef, locationListData);
+    
+    // Update settings with selected IDs
+    await updateGameSettings(gameId, {
+        locationListSettings: {
+            ...game.settings?.locationListSettings,
+            selectedLocationIds: locationIds
+        }
+    });
+    
+    // Set game mode to locationList
+    await setGameMode(gameId, 'locationList');
+    
+    return { success: true, locations: locationListData };
+}
+
+/**
+ * Get location list for a game
+ * @param {string} gameId - Game code
+ * @returns {Promise<object>} Location list object
+ */
+async function getLocationList(gameId) {
+    const game = await getGame(gameId);
+    return game.locationList || {};
+}
+
+/**
+ * Mark a location as visited by a player
+ * @param {string} gameId - Game code
+ * @param {string} locationId - Location ID
+ * @param {string} username - Player who visited
+ */
+async function visitLocation(gameId, locationId, username) {
+    const db = await getDb();
+    const dbModule = await loadGameModule();
+    
+    const game = await getGame(gameId);
+    const location = game.locationList?.[locationId];
+    
+    if (!location) {
+        return { success: false, error: 'Location not found' };
+    }
+    
+    // Check if already visited
+    const visitedBy = location.visitedBy || [];
+    if (visitedBy.includes(username)) {
+        return { success: false, error: 'Already visited this location' };
+    }
+    
+    // Add to visited list
+    visitedBy.push(username);
+    await updateLocation(gameId, locationId, { visitedBy });
+    
+    // Add to player's visited locations
+    const player = game.players?.[username];
+    const playerVisited = player?.visitedLocations || [];
+    if (!playerVisited.includes(locationId)) {
+        playerVisited.push(locationId);
+        await updatePlayer(gameId, username, { visitedLocations: playerVisited });
+    }
+    
+    // Log event
+    await logGameEvent(gameId, 'location_visited', {
+        username,
+        locationId,
+        locationName: location.name
+    });
+    
+    // Check win condition
+    await checkLocationListWinCondition(gameId);
+    
+    return { success: true };
+}
+
+/**
+ * Update a location in the location list
+ * @param {string} gameId - Game code
+ * @param {string} locationId - Location ID
+ * @param {object} updates - Data to update
+ */
+async function updateLocation(gameId, locationId, updates) {
+    const db = await getDb();
+    const dbModule = await loadGameModule();
+    
+    const locationRef = dbModule.ref(db, `games/${gameId}/locationList/${locationId}`);
+    await dbModule.update(locationRef, updates);
+}
+
+/**
+ * Check if blue team has won by visiting all locations
+ * @param {string} gameId - Game code
+ */
+async function checkLocationListWinCondition(gameId) {
+    const game = await getGame(gameId);
+    
+    if (game.settings?.gameMode !== 'locationList') {
+        return;
+    }
+    
+    const locationList = game.locationList || {};
+    const locationIds = Object.keys(locationList);
+    
+    if (locationIds.length === 0) {
+        return;
+    }
+    
+    // Get all blue team players
+    const players = game.players || {};
+    const blueTeamPlayers = Object.values(players).filter(p => p.team === TeamType.HIDERS);
+    
+    if (blueTeamPlayers.length === 0) {
+        return;
+    }
+    
+    // Check if all locations have been visited by at least one blue team player
+    const allVisited = locationIds.every(locationId => {
+        const location = locationList[locationId];
+        const visitedBy = location.visitedBy || [];
+        // Check if any blue team player has visited this location
+        return blueTeamPlayers.some(player => visitedBy.includes(player.username));
+    });
+    
+    if (allVisited) {
+        await endGame(gameId, TeamType.HIDERS, 'Blue team visited all locations');
+    }
+}
+
+/**
+ * Get all available locations (POIs + game landmarks)
+ * @param {string} gameId - Game code
+ * @returns {Promise<Array>} Array of available locations
+ */
+async function getAllAvailableLocations(gameId) {
+    const pois = await getAvailablePois();
+    const game = await getGame(gameId);
+    const gameLandmarks = game.landmarks ? Object.values(game.landmarks) : [];
+    
+    const locations = [];
+    
+    // Add POIs
+    pois.forEach(poi => {
+        locations.push({
+            id: poi.id,
+            name: poi.name,
+            lat: poi.lat,
+            lng: poi.lng,
+            address: poi.address || '',
+            description: poi.description || '',
+            source: 'poi'
+        });
+    });
+    
+    // Add game landmarks
+    gameLandmarks.forEach(landmark => {
+        locations.push({
+            id: landmark.id,
+            name: landmark.name,
+            lat: landmark.lat,
+            lng: landmark.lng,
+            address: landmark.address || '',
+            description: landmark.description || '',
+            source: 'landmark'
+        });
+    });
+    
+    return locations;
+}
+
 // Export to global scope
 window.GameManager = {
     // Constants
@@ -809,6 +1121,16 @@ window.GameManager = {
     visitLandmark,
     importLandmarksFromPois,
     getAvailablePois,
+    
+    // Location List
+    setGameMode,
+    setLocationListCount,
+    setLocationList,
+    getLocationList,
+    visitLocation,
+    updateLocation,
+    checkLocationListWinCondition,
+    getAllAvailableLocations,
     
     // Events & Chat
     logGameEvent,

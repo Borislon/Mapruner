@@ -1,5 +1,102 @@
 # Changelog
 
+## 2026-01-13
+
+### Major: Location List Feature
+
+Implemented a comprehensive location list system that allows hosts to select 2-15 locations from Session POIs or game landmarks. Blue team (hiders) must visit all locations in their list to win. The system replaces the regular landmark system when enabled.
+
+#### Features
+
+1. **Location Selection System**
+   - Host selects location count (2-15) via modal
+   - Host can manually select locations or use random assignment
+   - Locations can be chosen from Session POIs or existing game landmarks
+   - Selected locations stored in game's locationList
+
+2. **Game Mode Toggle**
+   - Games can use either 'landmarks' or 'locationList' mode
+   - Switching modes automatically clears the other mode's data
+   - Mode stored in game settings
+
+3. **Blue Team Visibility**
+   - Host can toggle visibility of location list in lobby (before game starts)
+   - Blue team can view location list in lobby if host enables it
+   - Blue team always sees location list in sidebar during gameplay
+   - Red team never sees location list
+
+4. **Location Visiting**
+   - Automatic visit detection via GPS proximity (50 meter threshold)
+   - Locations marked as visited when blue team players get within range
+   - Progress tracking with visual indicators
+   - Visit status synced across all players
+
+5. **Win Condition**
+   - Blue team wins when all locations in their list are visited
+   - Win condition checked automatically after each visit
+   - Replaces landmark-based win condition when in locationList mode
+
+#### File Changes
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Added `gameMode` and `locationListSettings` to `DEFAULT_GAME_SETTINGS`
+  - Added `visitedLocations` array to player data structure
+  - Added `setGameMode()`, `setLocationListCount()`, `setLocationList()`, `getLocationList()`, `visitLocation()`, `checkLocationListWinCondition()`, `getAllAvailableLocations()` functions
+  - Updated `canStartGame()` to check location list when in locationList mode
+  - Updated `joinGame()` to initialize `visitedLocations` array
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added location count selection modal handlers
+  - Added location selection modal with manual/random selection
+  - Added "Locations" button in lobby team controls (host only)
+  - Added "Show Location List to Blue Team" toggle
+  - Added location list view modal for blue team in lobby
+  - Added `renderLocationListButton()` to show/hide location list button based on settings
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `initializeLocationListSection()` to setup location list sidebar section
+  - Added `renderLocationList()` to display locations with visit status
+  - Added `checkLocationVisits()` for automatic GPS-based visit detection
+  - Added `handleLocationDistanceClick()` for distance calculations
+  - Updated `onGameStarted()` to initialize location list or landmarks based on game mode
+  - Updated `gameInProgress` event listener to handle both modes
+
+- **[index.html](index.html)**:
+  - Added location count selection modal HTML
+  - Added location selection modal HTML
+  - Added "Locations" button and visibility toggle in lobby team controls
+  - Added location list section in sidebar (for blue team during gameplay)
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added styles for location count modal (slider, display)
+  - Added styles for location selection modal (list, checkboxes, controls)
+  - Added styles for location list section (similar to landmarks section)
+  - Added styles for location list view modal (lobby view)
+  - Added mobile responsive styles
+
+- **[firebase-security-rules.json](firebase-security-rules.json)**:
+  - Added `gameMode` field validation to game settings
+  - Added `locationListSettings` validation (count, visibleInLobby, selectedLocationIds)
+  - Added `locationList` object validation with location structure
+  - Added `visitedLocations` array validation to player data
+
+#### How It Works
+
+1. **Host Setup**: Host clicks "Locations" button → Selects count (2-15) → Chooses locations manually or randomly → Locations saved
+2. **Lobby View**: Host can toggle visibility for blue team; blue team sees button if enabled
+3. **Gameplay**: Blue team sees location list in sidebar with progress; automatic visit detection when within 50m
+4. **Win Condition**: Blue team wins when all locations visited; checked automatically after each visit
+
+#### Technical Details
+
+- Location visit detection uses Haversine formula for distance calculation
+- Proximity threshold: 50 meters
+- Visit detection runs on each GPS location update (throttled by rate limit)
+- Location list data stored at `games/{gameId}/locationList/{locationId}`
+- Settings stored at `games/{gameId}/settings/locationListSettings`
+
+---
+
 ## 2026-01-12
 
 ### Fix: Railway Deployment

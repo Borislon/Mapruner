@@ -1045,6 +1045,9 @@ function handleLocationUpdate(location) {
                     avatar: AppState.currentUser.avatar
                 }
             ).then(() => {
+                // Check for location visits (if in location list mode)
+                checkLocationVisits(location.lat, location.lng);
+                
                 if (!AppState.hasLocationEntry) {
                     AppState.hasLocationEntry = true;
                     if (AppState.pendingReadySync) {
@@ -2419,11 +2422,253 @@ function hideLandmarksSection() {
     AppState.activeGameData = null;
 }
 
-// Listen for game started to initialize landmarks
+// Listen for game started to initialize landmarks and location list
 window.addEventListener('gameInProgress', (event) => {
     const { gameId, gameData } = event.detail;
-    initializeLandmarksSection(gameId, gameData);
+    const gameMode = gameData.settings?.gameMode || 'landmarks';
+    
+    if (gameMode === 'landmarks') {
+        initializeLandmarksSection(gameId, gameData);
+        // Hide location list section
+        const locationSection = document.getElementById('locationListSection');
+        if (locationSection) {
+            locationSection.style.display = 'none';
+        }
+    } else if (gameMode === 'locationList') {
+        initializeLocationListSection(gameId, gameData);
+        // Hide landmarks section
+        const landmarksSection = document.getElementById('landmarksSection');
+        if (landmarksSection) {
+            landmarksSection.style.display = 'none';
+        }
+    }
 });
+
+/**
+ * Initialize location list section for blue team
+ * @param {string} gameId - Game ID
+ * @param {object} gameData - Game data
+ */
+function initializeLocationListSection(gameId, gameData) {
+    const section = document.getElementById('locationListSection');
+    if (!section) return;
+    
+    const currentUser = AppState.currentUser;
+    if (!currentUser || !gameData) return;
+    
+    // Check if game mode is locationList
+    const gameMode = gameData.settings?.gameMode || 'landmarks';
+    if (gameMode !== 'locationList') {
+        section.style.display = 'none';
+        return;
+    }
+    
+    // Check if user is on blue team
+    const player = gameData.players?.[currentUser.username];
+    const isBlueTeam = player?.team === 'hiders';
+    
+    if (!isBlueTeam) {
+        section.style.display = 'none';
+        return;
+    }
+    
+    // Show the location list section
+    section.style.display = 'block';
+    
+    // Store game reference
+    AppState.activeGameId = gameId;
+    AppState.activeGameData = gameData;
+    
+    // Render location list
+    renderLocationList(gameData);
+    
+    // Setup listener for location list updates
+    if (window.GameManager) {
+        window.GameManager.listenToGame(gameId, (updatedGame) => {
+            if (updatedGame) {
+                AppState.activeGameData = updatedGame;
+                renderLocationList(updatedGame);
+            }
+        });
+    }
+}
+
+/**
+ * Render location list in the sidebar
+ * @param {object} gameData - Game data with locationList
+ */
+function renderLocationList(gameData) {
+    const listContainer = document.getElementById('locationListItems');
+    const progressBar = document.getElementById('locationListProgressBar');
+    const progressText = document.getElementById('locationListProgressText');
+    
+    if (!listContainer) return;
+    
+    const currentUser = AppState.currentUser;
+    if (!currentUser || !gameData) {
+        listContainer.innerHTML = '<p class="empty-state">No locations available</p>';
+        return;
+    }
+    
+    // Get player data
+    const player = gameData.players?.[currentUser.username];
+    if (!player) {
+        listContainer.innerHTML = '<p class="empty-state">Player data not found</p>';
+        return;
+    }
+    
+    // Get location list
+    const locationList = gameData.locationList || {};
+    const locations = Object.values(locationList);
+    
+    if (locations.length === 0) {
+        listContainer.innerHTML = '<p class="empty-state">No locations assigned</p>';
+        if (progressBar) progressBar.style.width = '0%';
+        if (progressText) progressText.textContent = '0/0 visited';
+        return;
+    }
+    
+    // Calculate progress
+    const visitedIds = player.visitedLocations || [];
+    const visitedCount = locations.filter(loc => visitedIds.includes(loc.id)).length;
+    const totalCount = locations.length;
+    const progressPercent = totalCount > 0 ? Math.round((visitedCount / totalCount) * 100) : 0;
+    
+    // Update progress bar
+    if (progressBar) progressBar.style.width = `${progressPercent}%`;
+    if (progressText) progressText.textContent = `${visitedCount}/${totalCount} visited`;
+    
+    // Render locations
+    const fragment = document.createDocumentFragment();
+    
+    locations.forEach((location, index) => {
+        const isVisited = visitedIds.includes(location.id);
+        
+        const item = document.createElement('div');
+        item.className = `location-list-item${isVisited ? ' visited' : ''}`;
+        item.dataset.locationId = location.id;
+        
+        const statusIcon = isVisited ? '✓' : '📍';
+        const statusClass = isVisited ? 'visited-icon' : 'pending-icon';
+        
+        item.innerHTML = `
+            <div class="location-list-item-main">
+                <span class="location-status ${statusClass}">${statusIcon}</span>
+                <div class="location-list-item-text">
+                    <div class="location-list-item-name">${escapeHtml(location.name || 'Unnamed Location')}</div>
+                    <div class="location-list-item-address">${escapeHtml(location.address || '')}</div>
+                </div>
+            </div>
+            <div class="location-list-item-actions">
+                <button type="button" class="btn-distance" data-location-id="${location.id}" data-lat="${location.lat}" data-lng="${location.lng}" title="Show distance">
+                    📏 Distance
+                </button>
+            </div>
+        `;
+        
+        // Add distance button handler
+        const distanceBtn = item.querySelector('.btn-distance');
+        if (distanceBtn) {
+            distanceBtn.addEventListener('click', () => {
+                handleLocationDistanceClick(location.id, location.lat, location.lng);
+            });
+        }
+        
+        fragment.appendChild(item);
+    });
+    
+    listContainer.innerHTML = '';
+    listContainer.appendChild(fragment);
+}
+
+/**
+ * Handle location distance button click
+ * @param {string} locationId - Location ID
+ * @param {number} lat - Latitude
+ * @param {number} lng - Longitude
+ */
+function handleLocationDistanceClick(locationId, lat, lng) {
+    if (typeof window.calculateAndShowDistance === 'function') {
+        window.calculateAndShowDistance(lat, lng, `location-${locationId}`);
+    } else {
+        // Fallback: use existing POI distance function
+        if (typeof window.calculateAndShowPoiDistance === 'function') {
+            window.calculateAndShowPoiDistance(lat, lng, `location-${locationId}`);
+        }
+    }
+}
+
+/**
+ * Check if player is near any unvisited locations and mark them as visited
+ * @param {number} playerLat - Player's latitude
+ * @param {number} playerLng - Player's longitude
+ */
+async function checkLocationVisits(playerLat, playerLng) {
+    if (!AppState.activeGameId || !AppState.activeGameData) return;
+    
+    const gameData = AppState.activeGameData;
+    const gameMode = gameData.settings?.gameMode || 'landmarks';
+    
+    // Only check if in location list mode
+    if (gameMode !== 'locationList') return;
+    
+    const currentUser = AppState.currentUser;
+    if (!currentUser) return;
+    
+    const player = gameData.players?.[currentUser.username];
+    if (!player) return;
+    
+    // Only check for blue team players
+    if (player.team !== 'hiders') return;
+    
+    const locationList = gameData.locationList || {};
+    const visitedIds = player.visitedLocations || [];
+    const VISIT_PROXIMITY_METERS = 50; // 50 meters proximity threshold
+    
+    // Check each unvisited location
+    for (const locationId in locationList) {
+        if (visitedIds.includes(locationId)) continue;
+        
+        const location = locationList[locationId];
+        if (!location.lat || !location.lng) continue;
+        
+        // Calculate distance using Haversine formula
+        const distanceKm = window.DistanceCalculator?.haversineDistance(
+            playerLat,
+            playerLng,
+            location.lat,
+            location.lng
+        );
+        
+        if (distanceKm !== null && distanceKm !== undefined) {
+            const distanceMeters = distanceKm * 1000;
+            
+            // If within proximity threshold, mark as visited
+            if (distanceMeters <= VISIT_PROXIMITY_METERS) {
+                try {
+                    await window.GameManager.visitLocation(
+                        AppState.activeGameId,
+                        locationId,
+                        currentUser.username
+                    );
+                    
+                    console.log(`[LocationVisit] ${currentUser.username} visited location: ${location.name}`);
+                    
+                    // Refresh the location list display
+                    if (AppState.activeGameData) {
+                        const updatedGame = await window.GameManager.getGame(AppState.activeGameId);
+                        if (updatedGame) {
+                            AppState.activeGameData = updatedGame;
+                            renderLocationList(updatedGame);
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error marking location as visited:', error);
+                }
+            }
+        }
+    }
+}
 
 // ==================== SERVICE WORKER UPDATE DETECTION ====================
 
