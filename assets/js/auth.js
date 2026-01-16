@@ -39,10 +39,8 @@ async function signInAnonymously() {
     try {
         const authModule = await loadAuthModule();
         const userCredential = await authModule.signInAnonymously(auth);
-        console.log('Firebase anonymous auth successful for database access');
         return userCredential.user;
     } catch (error) {
-        console.error('Firebase anonymous sign-in error:', error);
         throw error;
     }
 }

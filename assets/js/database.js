@@ -67,7 +67,6 @@ async function writeLocation(userId, lat, lng, metadata = {}) {
         
         await dbModule.set(locationRef, locationData);
     } catch (error) {
-        console.error('Error writing location:', error);
         throw error;
     }
 }
@@ -127,7 +126,6 @@ async function listenToAllUsers(onUserAdded, onUserChanged, onUserRemoved) {
         unsubscribeFunctions.push(...unsubscribes);
         return unsubscribes;
     } catch (error) {
-        console.error('Error setting up database listeners:', error);
         throw error;
     }
 }
@@ -145,7 +143,6 @@ async function removeUserLocation(userId) {
         const locationRef = dbModule.ref(db, `locations/${userId}`);
         await dbModule.remove(locationRef);
     } catch (error) {
-        console.error('Error removing user location:', error);
         throw error;
     }
 }
@@ -167,7 +164,6 @@ async function updateUserReadyStatus(userId, isReady) {
             readyUpdatedAt: Date.now()
         });
     } catch (error) {
-        console.error('Error updating ready status:', error);
         throw error;
     }
 }
@@ -199,7 +195,6 @@ async function writeSessionPoi(userId, poiId, poiData) {
         const poiRef = dbModule.ref(db, `sessionPois/${poiId}`);
         await dbModule.set(poiRef, poiData);
     } catch (error) {
-        console.error('Error writing session POI:', error);
         throw error;
     }
 }
@@ -219,7 +214,6 @@ async function removeSessionPoi(poiId) {
         const poiRef = dbModule.ref(db, `sessionPois/${poiId}`);
         await dbModule.remove(poiRef);
     } catch (error) {
-        console.error('Error removing session POI:', error);
         throw error;
     }
 }
@@ -254,7 +248,6 @@ async function removeSessionPoisByCreator(userId) {
             await dbModule.update(poisRef, updates);
         }
     } catch (error) {
-        console.error('Error removing creator POIs:', error);
         throw error;
     }
 }
@@ -307,7 +300,6 @@ async function listenToSessionPois(onPoiAdded, onPoiChanged, onPoiRemoved) {
         unsubscribeFunctions.push(...unsubscribes);
         return unsubscribes;
     } catch (error) {
-        console.error('Error listening to session POIs:', error);
         throw error;
     }
 }
@@ -331,7 +323,6 @@ async function createGameRoom(roomCode, roomData) {
         const roomRef = dbModule.ref(db, `gameRooms/${roomCode}`);
         await dbModule.set(roomRef, roomData);
     } catch (error) {
-        console.error('Error creating game room:', error);
         throw error;
     }
 }
@@ -358,7 +349,6 @@ async function getGameRoom(roomCode) {
         }
         return null;
     } catch (error) {
-        console.error('Error getting game room:', error);
         throw error;
     }
 }
@@ -381,7 +371,6 @@ async function addPlayerToRoom(roomCode, username, playerData) {
         const playerRef = dbModule.ref(db, `gameRooms/${roomCode}/players/${username}`);
         await dbModule.set(playerRef, playerData);
     } catch (error) {
-        console.error('Error adding player to room:', error);
         throw error;
     }
 }
@@ -403,7 +392,6 @@ async function removePlayerFromRoom(roomCode, username) {
         const playerRef = dbModule.ref(db, `gameRooms/${roomCode}/players/${username}`);
         await dbModule.remove(playerRef);
     } catch (error) {
-        console.error('Error removing player from room:', error);
         throw error;
     }
 }
@@ -429,7 +417,6 @@ async function updatePlayerReady(roomCode, username, isReady) {
             readyUpdatedAt: Date.now()
         });
     } catch (error) {
-        console.error('Error updating player ready status:', error);
         throw error;
     }
 }
@@ -450,7 +437,6 @@ async function deleteGameRoom(roomCode) {
         const roomRef = dbModule.ref(db, `gameRooms/${roomCode}`);
         await dbModule.remove(roomRef);
     } catch (error) {
-        console.error('Error deleting game room:', error);
         throw error;
     }
 }
@@ -527,7 +513,6 @@ async function listenToGameRoom(roomCode, onPlayerAdded, onPlayerChanged, onPlay
         unsubscribeFunctions.push(...unsubscribes);
         return unsubscribes;
     } catch (error) {
-        console.error('Error setting up game room listeners:', error);
         throw error;
     }
 }
