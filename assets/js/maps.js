@@ -59,7 +59,6 @@ async function initMap(lat, lng, apiKey) {
         
         return map;
     } catch (error) {
-        console.error('Error initializing map:', error);
         throw error;
     }
 }
@@ -71,7 +70,6 @@ async function initMap(lat, lng, apiKey) {
  */
 async function updateCurrentUserMarker(lat, lng, options = {}) {
     if (!map) {
-        console.warn('Map not initialized');
         return;
     }
     
@@ -98,7 +96,6 @@ async function updateCurrentUserMarker(lat, lng, options = {}) {
         // Center map on user's location (optional - can be toggled)
         // map.setCenter({ lat, lng });
     } catch (error) {
-        console.error('Error updating current user marker:', error);
     }
 }
 
@@ -110,7 +107,6 @@ async function updateCurrentUserMarker(lat, lng, options = {}) {
  */
 async function updateUserMarker(userId, lat, lng, options = {}) {
     if (!map) {
-        console.warn('Map not initialized');
         return;
     }
     
@@ -142,7 +138,6 @@ async function updateUserMarker(userId, lat, lng, options = {}) {
         // Adjust map bounds to show all markers
         adjustMapBounds();
     } catch (error) {
-        console.error('Error updating user marker:', error);
     }
 }
 
@@ -206,7 +201,6 @@ function adjustMapBounds() {
             map.fitBounds(bounds, { padding: 50 });
         }
     } catch (error) {
-        console.error('Error adjusting map bounds:', error);
     }
 }
 
@@ -266,7 +260,6 @@ function clearAllMarkers() {
  */
 async function upsertPoiMarker(poi) {
     if (!poi || typeof poi.lat !== 'number' || typeof poi.lng !== 'number') {
-        console.warn('upsertPoiMarker: Invalid POI data', poi);
         return;
     }
 
@@ -304,10 +297,8 @@ async function upsertPoiMarker(poi) {
             marker = new google.maps.Marker(markerOptions);
             
             poiMarkers.set(poi.id, marker);
-            console.log('POI marker added to map:', poi.id, poi.name);
         } else {
             // Update existing marker
-            console.log('Updating existing marker:', poi.id);
             marker.setPosition({ lat: poi.lat, lng: poi.lng });
             marker.setTitle(poi.name || 'Point of interest');
             if (marker.getLabel()) {
@@ -321,12 +312,10 @@ async function upsertPoiMarker(poi) {
             
             // Ensure map is set (in case it was detached)
             if (marker.getMap() !== map) {
-                console.log('Re-attaching marker to map');
                 marker.setMap(map);
             }
         }
     } catch (error) {
-        console.error('Error updating POI marker:', error, poi);
     }
 }
 
@@ -335,7 +324,6 @@ function removePoiMarker(poiId) {
     if (marker) {
         marker.setMap(null);
         poiMarkers.delete(poiId);
-        console.log('POI marker removed:', poiId);
     }
 }
 

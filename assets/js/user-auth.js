@@ -295,9 +295,6 @@ async function register(username, password, confirmPassword) {
         };
         
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-        
-        console.log(`User registered: ${username}`);
-        
         return { 
             success: true, 
             user: {
@@ -307,7 +304,6 @@ async function register(username, password, confirmPassword) {
             }
         };
     } catch (error) {
-        console.error('Registration error:', error);
         return { success: false, error: 'Registration failed. Please try again.' };
     }
 }
@@ -317,7 +313,6 @@ async function register(username, password, confirmPassword) {
  */
 function logout() {
     localStorage.removeItem(SESSION_STORAGE_KEY);
-    console.log('User logged out');
 }
 
 /**
@@ -352,7 +347,6 @@ function checkSession() {
             }
         };
     } catch (error) {
-        console.error('Session check error:', error);
         return { valid: false, reason: 'error' };
     }
 }
@@ -426,8 +420,6 @@ async function adminDeletePoi(poiId) {
     
     const poiRef = dbModule.ref(db, `sessionPois/${poiId}`);
     await dbModule.remove(poiRef);
-    
-    console.log(`Admin deleted POI: ${poiId}`);
 }
 
 /**
@@ -443,8 +435,6 @@ async function adminDeleteAllPois() {
     
     const poisRef = dbModule.ref(db, 'sessionPois');
     await dbModule.remove(poisRef);
-    
-    console.log('Admin deleted all POIs');
 }
 
 /**

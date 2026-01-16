@@ -254,9 +254,6 @@ const GameSession = (function() {
 
             // Show lobby with the game code
             showLobbyModal(gameId);
-
-            console.log(`Game created via GameManager: ${gameId}`);
-            
             // Dispatch gameJoined event for visibility updates
             const gameData = await window.GameManager.getGame(gameId);
             window.dispatchEvent(new CustomEvent('gameJoined', {
@@ -264,7 +261,6 @@ const GameSession = (function() {
             }));
 
         } catch (error) {
-            console.error('Error creating game:', error);
             showError('Failed to create game: ' + (error.message || 'Unknown error'));
         } finally {
             // Safely re-enable button if it exists
@@ -337,15 +333,11 @@ const GameSession = (function() {
 
             // Debug: fetch game data before attempting to join
             const gamePreCheck = await window.GameManager.getGame(gameId);
-            console.log(`[handleJoinSubmit] Pre-check game ${gameId}:`, gamePreCheck);
             if (gamePreCheck) {
-                console.log(`[handleJoinSubmit] Game status: "${gamePreCheck.status}", type: ${typeof gamePreCheck.status}`);
             }
 
             // Join via GameManager
             const result = await window.GameManager.joinGame(gameId, currentUser.username, firebaseUid);
-            console.log(`[handleJoinSubmit] Join result:`, result);
-            
             if (!result.success) {
                 showJoinError(result.error || 'Failed to join game.');
                 return;
@@ -383,16 +375,12 @@ const GameSession = (function() {
             // Hide join modal, show lobby
             hideJoinModal();
             showLobbyModal(gameId);
-
-            console.log(`Joined game via GameManager: ${gameId}`);
-            
             // Dispatch gameJoined event for visibility updates
             window.dispatchEvent(new CustomEvent('gameJoined', {
                 detail: { gameId, gameData: game }
             }));
 
         } catch (error) {
-            console.error('Error joining game:', error);
             showJoinError('Failed to join game. Please try again.');
         } finally {
             const submitBtn = document.getElementById('joinSubmitBtn');
@@ -446,7 +434,6 @@ const GameSession = (function() {
             }
             renderLocationListButton();
         } catch (error) {
-            console.error('Error loading location list settings:', error);
         }
     }
 
@@ -552,7 +539,6 @@ const GameSession = (function() {
                 state.unsubscribeFunctions.push(...playerUnsubs);
             }
         } catch (error) {
-            console.error('Error setting up game listeners:', error);
         }
     }
     
@@ -853,11 +839,9 @@ const GameSession = (function() {
         const team = targetTeam === 'none' ? null : targetTeam;
         
         try {
-            console.log(`[Teams] Assigning ${username} to team: ${team || 'unassigned'}`);
             await window.GameManager.setPlayerTeam(state.currentRoom, username, team);
             // UI will update via the game listener
         } catch (error) {
-            console.error('Error assigning player to team:', error);
         }
     }
     
@@ -912,10 +896,8 @@ const GameSession = (function() {
             }
             
             setTeamMode('random');
-            console.log(`[Teams] Random assignment complete - Blue: ${result.hiders.join(', ')}, Red: ${result.seekers.join(', ')}`);
             
         } catch (error) {
-            console.error('Error in random team assignment:', error);
             showError('Failed to assign teams: ' + error.message);
         } finally {
             if (ui.randomTeamBtn) {
@@ -941,9 +923,7 @@ const GameSession = (function() {
             await window.GameManager.updateGameSettings(state.currentRoom, {
                 teamsHidden: state.teamsHidden
             });
-            console.log(`[Teams] Teams visibility set to: ${state.teamsHidden ? 'hidden' : 'visible'}`);
         } catch (error) {
-            console.error('Error updating teams visibility:', error);
         }
     }
     
@@ -966,13 +946,9 @@ const GameSession = (function() {
                     visibleInLobby: visibleInLobby
                 }
             });
-            
-            console.log(`[LocationList] Visibility in lobby set to: ${visibleInLobby ? 'visible' : 'hidden'}`);
-            
             // Update UI for all players
             renderLocationListButton();
         } catch (error) {
-            console.error('Error updating location list visibility:', error);
         }
     }
     
@@ -1046,8 +1022,6 @@ const GameSession = (function() {
                 }
 
                 // Game started successfully - the listenToGame callback will handle UI transition
-                console.log('Game started by host!');
-
             } else {
                 // Non-host: just toggle ready status
                 state.isReady = !state.isReady;
@@ -1056,7 +1030,6 @@ const GameSession = (function() {
                 await window.GameManager.setPlayerReady(state.currentRoom, currentUser.username, state.isReady);
             }
         } catch (error) {
-            console.error('Error handling ready click:', error);
             // Revert on error
             state.isReady = !state.isReady;
             updateLobbyReadyButton();
@@ -1117,7 +1090,6 @@ const GameSession = (function() {
             // Use GameManager to leave (handles host leaving = delete game)
             await window.GameManager.leaveGame(state.currentRoom, currentUser.username);
         } catch (error) {
-            console.error('Error leaving game:', error);
         }
 
         resetState();
@@ -1145,7 +1117,6 @@ const GameSession = (function() {
                 }, 1500);
             }
         } catch (error) {
-            console.error('Failed to copy room code:', error);
             // Fallback for older browsers
             const textArea = document.createElement('textarea');
             textArea.value = state.currentRoom;
@@ -1182,8 +1153,6 @@ const GameSession = (function() {
      * Handle game transitioning to in_progress
      */
     function handleGameStarted(gameData) {
-        console.log('Game started! Transitioning to play mode...', gameData);
-        
         // Hide the lobby modal
         hideLobbyModal();
 
@@ -1329,7 +1298,6 @@ const GameSession = (function() {
             hideLocationCountModal();
             await showLocationSelectionModal(count);
         } catch (error) {
-            console.error('Error setting location count:', error);
             showError('Failed to set location count: ' + error.message);
         }
     }
@@ -1354,7 +1322,6 @@ const GameSession = (function() {
             locationSelectionState.availableLocations = await window.GameManager.getAllAvailableLocations(state.currentRoom);
             renderLocationSelectionList();
         } catch (error) {
-            console.error('Error loading locations:', error);
             showError('Failed to load locations: ' + error.message);
             return;
         }
@@ -1527,7 +1494,6 @@ const GameSession = (function() {
                 }
             }
         } catch (error) {
-            console.error('Error saving location list:', error);
             showError('Failed to save location list: ' + error.message);
         } finally {
             if (ui.doneLocationSelectionBtn) {
@@ -1590,7 +1556,6 @@ const GameSession = (function() {
                 locationListBtnContainer.style.display = 'none';
             }
         } catch (error) {
-            console.error('Error rendering location list button:', error);
         }
     }
     
@@ -1664,7 +1629,6 @@ const GameSession = (function() {
             viewModal.classList.add('active');
             viewModal.setAttribute('aria-hidden', 'false');
         } catch (error) {
-            console.error('Error showing location list view:', error);
             showError('Failed to load location list: ' + error.message);
         }
     }
@@ -1686,7 +1650,6 @@ const GameSession = (function() {
     function init() {
         cacheUIElements();
         setupEventListeners();
-        console.log('GameSession module initialized (using GameManager)');
     }
 
     // Public API

@@ -117,8 +117,6 @@ async function createGame(hostUsername, hostUid, gameName = null, settings = {})
     
     await dbModule.set(gameRef, gameData);
     
-    console.log(`[createGame] Game ${gameId} created with status: "${gameData.status}"`);
-    
     // Host automatically joins the game
     await joinGame(gameId, hostUsername, hostUid);
     
@@ -127,8 +125,6 @@ async function createGame(hostUsername, hostUid, gameName = null, settings = {})
         username: hostUsername,
         isHost: true
     });
-    
-    console.log(`Game created: ${gameId} by ${hostUsername}`);
     
     return { gameId, ...gameData };
 }
@@ -150,12 +146,9 @@ async function joinGame(gameId, username, odeid) {
         return { success: false, error: 'Game not found. Check the game code.' };
     }
     
-    console.log(`[joinGame] Game ${gameId} status: "${game.status}", expected: "${GameStatus.LOBBY}"`);
-    
     // Check if player is already in the game (allow rejoin regardless of status)
     const players = game.players ? Object.keys(game.players) : [];
     if (players.includes(username)) {
-        console.log(`[joinGame] Player ${username} already in game ${gameId}, allowing rejoin`);
         return { success: true, message: 'Already in game', isRejoin: true };
     }
     
@@ -200,8 +193,6 @@ async function joinGame(gameId, username, odeid) {
         });
     }
     
-    console.log(`${username} joined game ${gameId}`);
-    
     return { success: true, player: playerData };
 }
 
@@ -229,17 +220,8 @@ async function leaveGame(gameId, username) {
     // If host leaves during lobby, end the game
     if (game.hostId === username && game.status === GameStatus.LOBBY) {
         await deleteGame(gameId);
-        console.log(`Game ${gameId} deleted - host left`);
         return { success: true, gameDeleted: true };
     }
-    
-    // If player leaves during active game, mark as eliminated
-    if (game.status === GameStatus.IN_PROGRESS) {
-        // They're effectively out, but the game continues
-        console.log(`${username} left active game ${gameId}`);
-    }
-    
-    console.log(`${username} left game ${gameId}`);
     
     return { success: true };
 }
@@ -254,8 +236,6 @@ async function deleteGame(gameId) {
     
     const gameRef = dbModule.ref(db, `games/${gameId}`);
     await dbModule.remove(gameRef);
-    
-    console.log(`Game ${gameId} deleted`);
 }
 
 /**
@@ -428,8 +408,6 @@ async function startGame(gameId, hostOnlyStart = true) {
         landmarkCount: Object.keys(game.landmarks || {}).length
     });
     
-    console.log(`Game ${gameId} started!`);
-    
     return { success: true };
 }
 
@@ -455,8 +433,6 @@ async function endGame(gameId, winner, reason) {
         winner,
         reason
     });
-    
-    console.log(`Game ${gameId} ended! Winner: ${winner} - ${reason}`);
 }
 
 /**
@@ -1146,6 +1122,4 @@ window.GameManager = {
     // Utilities
     generateGameCode
 };
-
-console.log('GameManager module loaded');
 
