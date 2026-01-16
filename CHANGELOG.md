@@ -2,6 +2,10 @@
 
 ## 2026-01-16
 
+### Fix: Modal Responsive Sizing
+
+- Set all modal dialogs to 90% viewport width, 70% viewport height, with internal scrolling to stay within the viewport
+
 ### Production: Complete Console Log Removal
 
 - Removed ALL console.log, console.warn, console.error statements from production code

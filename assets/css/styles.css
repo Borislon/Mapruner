@@ -630,13 +630,16 @@ body {
 .modal-card {
     background-color: var(--bg-primary);
     border-radius: 16px;
-    width: 100%;
-    max-width: 420px;
+    width: 90vw;
+    max-width: 90vw;
+    height: 70vh;
+    max-height: 70vh;
     padding: 1.5rem;
     box-shadow: var(--shadow-sm);
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    overflow-y: auto;
 }
 
 .modal-header h2 {
@@ -1527,7 +1530,7 @@ body {
 /* ==================== AUTH MODAL STYLES ==================== */
 
 .auth-modal {
-    max-width: 380px;
+    max-width: none;
 }
 
 .auth-tabs {
@@ -1763,7 +1766,7 @@ body {
 
 /* Game Lobby Modal */
 .game-lobby-modal {
-    max-width: 440px;
+    max-width: none;
 }
 
 .game-lobby-modal .modal-header {
@@ -1976,7 +1979,7 @@ body {
 
 /* Make lobby modal wider for teams */
 .game-lobby-modal {
-    max-width: 680px !important;
+    max-width: none !important;
 }
 
 /* Host Team Controls */
@@ -2352,7 +2355,7 @@ body {
 /* Mobile responsiveness for teams */
 @media (max-width: 600px) {
     .game-lobby-modal {
-        max-width: 100% !important;
+        max-width: none !important;
     }
     
     .teams-container {
@@ -2374,7 +2377,7 @@ body {
 
 /* Join Game Modal */
 .join-game-modal {
-    max-width: 360px;
+    max-width: none;
 }
 
 .join-actions {
@@ -2442,7 +2445,7 @@ body {
 
 /* ==================== Game Choice Modal ==================== */
 .game-choice-modal {
-    max-width: 440px;
+    max-width: none;
     padding: 2rem;
     text-align: center;
     border-radius: 24px;
@@ -2611,7 +2614,7 @@ body {
     .game-choice-modal {
         padding: 1.5rem;
         margin: 1rem;
-        max-width: calc(100% - 2rem);
+        max-width: none;
     }
     
     .game-choice-icon {
@@ -2633,7 +2636,7 @@ body {
 
 /* Location Count Selection Modal */
 .location-count-modal {
-    max-width: 400px;
+    max-width: none;
 }
 
 .location-count-controls {
@@ -2716,8 +2719,8 @@ body {
 
 /* Location Selection Modal */
 .location-selection-modal {
-    max-width: 600px;
-    max-height: 80vh;
+    max-width: none;
+    max-height: none;
     display: flex;
     flex-direction: column;
 }
@@ -2837,8 +2840,8 @@ body {
 }
 
 .location-list-view-modal {
-    max-width: 500px;
-    max-height: 80vh;
+    max-width: none;
+    max-height: none;
     display: flex;
     flex-direction: column;
 }
@@ -2916,8 +2919,8 @@ body {
 /* Mobile responsiveness */
 @media (max-width: 480px) {
     .location-selection-modal {
-        max-width: calc(100% - 2rem);
-        max-height: 85vh;
+        max-width: none;
+        max-height: none;
     }
     
     .location-selection-list {
@@ -2929,8 +2932,8 @@ body {
     }
     
     .location-list-view-modal {
-        max-width: calc(100% - 2rem);
-        max-height: 85vh;
+        max-width: none;
+        max-height: none;
     }
     
     .location-list-view-content {
