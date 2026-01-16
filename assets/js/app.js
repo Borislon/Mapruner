@@ -749,12 +749,19 @@ function clearGameVisibilityState() {
 function refreshPlayerMarkers() {
     if (!window.Maps) return;
     
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app.js:753',message:'updateGamePlayerVisibility CALLED',data:{totalUsers:AppState.otherUsers.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+    
     // Go through all known users and update their visibility
     AppState.otherUsers.forEach((userData, odeid) => {
         if (shouldShowPlayerMarker(odeid, userData)) {
             // Show marker
             updateUserMarker(odeid, userData.lat, userData.lng);
         } else {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app.js:759',message:'updateGamePlayerVisibility - removing marker',data:{userId:odeid?.substring(0,8)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+            // #endregion
             // Hide marker
             window.Maps.removeUserMarker(odeid);
         }
@@ -1448,6 +1455,10 @@ function fitMapToBothPoints(playerLat, playerLng, targetLat, targetLng) {
         const bounds = new google.maps.LatLngBounds();
         bounds.extend({ lat: playerLat, lng: playerLng });
         bounds.extend({ lat: targetLat, lng: targetLng });
+        
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'app.js:1453',message:'fitMapToBothPoints - fitBounds CALLED',data:{playerLat:playerLat,playerLng:playerLng,targetLat:targetLat,targetLng:targetLng,mapZoomBefore:map.getZoom(),mapCenterBefore:map.getCenter()?.toJSON?.()},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
         
         // Fit bounds with padding
         map.fitBounds(bounds, {

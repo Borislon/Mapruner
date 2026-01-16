@@ -106,6 +106,11 @@ async function updateCurrentUserMarker(lat, lng, options = {}) {
  * @param {number} lng - Longitude
  */
 async function updateUserMarker(userId, lat, lng, options = {}) {
+    // #region agent log
+    const isNewMarker = !userMarkers.has(userId);
+    fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:108',message:'updateUserMarker CALLED',data:{userId:userId?.substring(0,8),lat:lat,lng:lng,isNewMarker:isNewMarker,existingMarkersCount:userMarkers.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+    // #endregion
+    
     if (!map) {
         return;
     }
@@ -127,6 +132,10 @@ async function updateUserMarker(userId, lat, lng, options = {}) {
             
             userMarkers.set(userId, marker);
             
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:132',message:'NEW MARKER ADDED - calling adjustMapBounds',data:{userId:userId?.substring(0,8),totalMarkers:userMarkers.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+            // #endregion
+            
             // Only adjust map bounds when a NEW marker is added, not on every position update
             // This allows users to zoom and pan without the map auto-resizing
             adjustMapBounds();
@@ -137,10 +146,16 @@ async function updateUserMarker(userId, lat, lng, options = {}) {
                 marker.content = pinElement;
                 marker.title = label;
             }
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:142',message:'MARKER UPDATED - NOT calling adjustMapBounds',data:{userId:userId?.substring(0,8),lat:lat,lng:lng},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+            // #endregion
             // Do NOT call adjustMapBounds() here - only update marker position
             // This prevents the map from auto-resizing on every player movement
         }
     } catch (error) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:144',message:'updateUserMarker ERROR',data:{userId:userId?.substring(0,8),error:error?.message},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+        // #endregion
     }
 }
 
@@ -165,11 +180,22 @@ function createAvatarMarkerElement(avatar, borderColor) {
  * @param {string} userId - User ID
  */
 function removeUserMarker(userId) {
+    // #region agent log
+    const stackTrace = new Error().stack;
+    const caller = stackTrace ? stackTrace.split('\n')[2]?.trim() : 'unknown';
+    const hadMarker = userMarkers.has(userId);
+    fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:167',message:'removeUserMarker CALLED',data:{userId:userId?.substring(0,8),hadMarker:hadMarker,markersBefore:userMarkers.size,caller:caller},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+    
     const marker = userMarkers.get(userId);
     if (marker) {
         marker.map = null; // Remove from map
         userMarkers.delete(userId);
     }
+    
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:175',message:'removeUserMarker - calling adjustMapBounds',data:{userId:userId?.substring(0,8),markersAfter:userMarkers.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
     
     // Adjust bounds after removal
     adjustMapBounds();
@@ -179,7 +205,16 @@ function removeUserMarker(userId) {
  * Adjust map bounds to show all markers
  */
 function adjustMapBounds() {
+    // #region agent log
+    const stackTrace = new Error().stack;
+    const caller = stackTrace ? stackTrace.split('\n')[2]?.trim() : 'unknown';
+    fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:181',message:'adjustMapBounds CALLED',data:{userMarkersCount:userMarkers.size,hasCurrentUserMarker:!!currentUserMarker,caller:caller,mapZoom:map?.getZoom?.(),mapCenter:map?.getCenter?.()?.toJSON?.()},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+    // #endregion
+    
     if (!map || userMarkers.size === 0) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:183',message:'adjustMapBounds EARLY RETURN',data:{hasMap:!!map,userMarkersSize:userMarkers.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
         return;
     }
     
@@ -201,9 +236,15 @@ function adjustMapBounds() {
         
         // Only adjust if we have multiple markers
         if (userMarkers.size > 0 && currentUserMarker) {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:204',message:'fitBounds CALLED',data:{userMarkersCount:userMarkers.size,boundsNE:bounds.getNorthEast()?.toJSON?.(),boundsSW:bounds.getSouthWest()?.toJSON?.(),mapZoomBefore:map.getZoom(),mapCenterBefore:map.getCenter()?.toJSON?.()},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+            // #endregion
             map.fitBounds(bounds, { padding: 50 });
         }
     } catch (error) {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:207',message:'adjustMapBounds ERROR',data:{error:error?.message},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+        // #endregion
     }
 }
 
