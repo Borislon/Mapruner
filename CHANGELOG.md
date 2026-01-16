@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-01-16
+
+### Security & UX: Console Log Cleanup and Accessibility Fix
+
+- Removed sensitive authentication debug logs (hardcoded credentials logic) from console
+- Fixed ARIA accessibility warning when hiding the auth modal by properly clearing focus
+- Silenced repetitive "Map not initialized" warnings to reduce console clutter
+- Improved geolocation status logging for clearer fallback transitions
+
+### Documentation: Railway Deployment Guide
+
+- Updated README.md with Railway deployment instructions
+- Added Google Maps API key configuration steps for Railway URLs
+- Added Firebase authorized domains configuration for Railway deployment
+- Added detailed troubleshooting section for Firebase authentication errors
+- Documented required API restrictions and Firebase settings for production deployment
+
 ## 2026-01-13
 
 ### Major: Location List Feature

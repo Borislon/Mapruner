@@ -239,14 +239,16 @@ function showAuthModal() {
 function hideAuthModal() {
     const modal = document.getElementById('authModal');
     if (modal) {
+        // Blur any active element inside the modal to prevent ARIA errors
+        if (modal.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
         modal.classList.remove('active');
         modal.setAttribute('aria-hidden', 'true');
     }
 }
 
 function onAuthSuccess() {
-    console.log('Auth success! User:', AppState.currentUser);
-    
     // Update profile UI
     updateProfileUI();
     

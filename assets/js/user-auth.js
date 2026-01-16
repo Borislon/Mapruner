@@ -79,25 +79,19 @@ async function seedSuperAdmins() {
                 const snapshot = await dbModule.get(userRef);
                 
                 if (!snapshot.exists()) {
-                    console.log(`Seeding super admin account: ${username}`);
                     const userData = {
                         password: hashPassword(adminData.password),
                         createdAt: Date.now(),
                         isAdmin: true,
                         avatar: adminData.avatar
                     };
-                    console.log(`Writing user data for ${username}:`, userData);
                     await dbModule.set(userRef, userData);
-                    console.log(`Successfully seeded ${username}`);
-                } else {
-                    console.log(`Admin ${username} already exists`);
                 }
             } catch (userError) {
-                console.error(`Could not seed admin ${username}:`, userError.message, userError);
+                // Ignore seeding errors for individual users
             }
         }
     } catch (error) {
-        console.error('Could not seed super admins:', error.message, error);
         // Don't throw - this is a soft failure
     }
 }
@@ -139,8 +133,6 @@ async function getUserData(username) {
  * @returns {Promise<{success: boolean, error?: string, user?: object}>}
  */
 async function login(username, password) {
-    console.log('Login attempt for:', username);
-    
     if (!username || !password) {
         return { success: false, error: 'Username and password are required' };
     }
@@ -157,23 +149,18 @@ async function login(username, password) {
     
     try {
         // First seed super admins if needed
-        console.log('Checking/seeding super admins...');
         await seedSuperAdmins();
         
-        console.log('Getting user data for:', username);
         let userData = await getUserData(username);
-        console.log('User data retrieved:', userData ? 'found' : 'not found');
         
         // If user not found in Firebase, check hardcoded super admins
         // This allows login even if Firebase seeding failed
         // Check case-insensitively for admin names
         const adminKey = Object.keys(SUPER_ADMINS).find(k => k.toLowerCase() === username.toLowerCase());
         if (!userData && adminKey) {
-            console.log('User not in Firebase but is a super admin, checking hardcoded credentials');
             const adminData = SUPER_ADMINS[adminKey];
             username = adminKey; // Use correct case for storage
             if (password === adminData.password) {
-                console.log('Hardcoded admin login successful');
                 // Try to seed this admin to Firebase for future logins
                 try {
                     const db = await waitForFirebase();
@@ -185,9 +172,8 @@ async function login(username, password) {
                         isAdmin: true,
                         avatar: adminData.avatar
                     });
-                    console.log('Admin seeded to Firebase successfully');
                 } catch (seedError) {
-                    console.warn('Could not seed admin to Firebase:', seedError);
+                    // Ignore seeding error
                 }
                 
                 // Create session for hardcoded admin
@@ -199,7 +185,6 @@ async function login(username, password) {
                     expiresAt: Date.now() + SESSION_DURATION_MS
                 };
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-                console.log(`Admin logged in via hardcoded credentials: ${username}`);
                 return { 
                     success: true, 
                     user: {
@@ -212,19 +197,14 @@ async function login(username, password) {
         }
         
         if (!userData) {
-            console.log('User not found in database');
             return { success: false, error: 'Invalid username or password' };
         }
         
         const hashedPassword = hashPassword(password);
-        console.log('Comparing passwords...');
         
         if (userData.password !== hashedPassword) {
-            console.log('Password mismatch');
             return { success: false, error: 'Invalid username or password' };
         }
-        
-        console.log('Password match! Creating session...');
         
         // Create session
         const session = {
@@ -237,8 +217,6 @@ async function login(username, password) {
         
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
         
-        console.log(`User logged in: ${username}, isAdmin: ${session.isAdmin}`);
-        
         return { 
             success: true, 
             user: {
@@ -248,7 +226,6 @@ async function login(username, password) {
             }
         };
     } catch (error) {
-        console.error('Login error:', error);
         return { success: false, error: 'Login failed. Please try again.' };
     }
 }

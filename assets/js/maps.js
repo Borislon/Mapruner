@@ -271,8 +271,7 @@ async function upsertPoiMarker(poi) {
     }
 
     if (!map) {
-        console.warn('upsertPoiMarker: Map not initialized yet, will retry when map is ready');
-        // Store POI to recreate marker when map is ready
+        // Map not initialized yet, will be handled by ensureMapInitialized
         return;
     }
 
@@ -302,11 +301,10 @@ async function upsertPoiMarker(poi) {
                 }
             };
             
-            console.log('Creating new marker with options:', markerOptions);
             marker = new google.maps.Marker(markerOptions);
             
             poiMarkers.set(poi.id, marker);
-            console.log('POI marker created and added to map:', poi.id, poi.name);
+            console.log('POI marker added to map:', poi.id, poi.name);
         } else {
             // Update existing marker
             console.log('Updating existing marker:', poi.id);

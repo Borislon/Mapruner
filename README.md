@@ -48,6 +48,16 @@ cd misho
    - Go to Project Settings > General
    - Scroll to "Your apps" section
    - Copy the Firebase configuration object
+6. **For Production Deployment** (Railway, custom domain, etc.):
+   - Go to Authentication > Settings tab (not Sign-in method)
+   - Scroll down to **Authorized domains** section
+   - Click **Add domain** button
+   - Enter ONLY the domain name (no `https://`, no trailing slash):
+     - For Railway: `mapruner-production.up.railway.app` (your actual Railway domain)
+     - For custom domain: `yourdomain.com`
+   - Click **Add**
+   - **Important**: Do NOT change `authDomain` in your config.js - keep it as `your-project.firebaseapp.com`
+   - Wait 1-2 minutes for changes to propagate
 
 ### 3. Configure Google Maps & Places APIs
 
@@ -59,8 +69,11 @@ cd misho
    - Create API key
    - Restrict the key:
      - Application restrictions: HTTP referrers (Websites)
-     - Add your domain (e.g., `https://yourdomain.com/*`)
-     - For localhost testing: `http://localhost:*`
+     - Add your domains:
+       - For localhost testing: `http://localhost:*`
+       - For Railway deployment: `https://your-app-name.up.railway.app/*` (replace with your actual Railway URL)
+       - For custom domain: `https://yourdomain.com/*`
+     - API restrictions: Restrict to **Maps JavaScript API**, **Places API**, and **Geocoding API**
 
 ### 4. Configure Application
 
@@ -146,7 +159,33 @@ If you have Python installed (check by running `python --version` in terminal):
    firebase deploy --only hosting
    ```
 
-#### Option B: Any HTTPS Hosting
+#### Option B: Railway Deployment
+
+1. Create a Railway account at [railway.app](https://railway.app)
+2. Create a new project
+3. Connect your GitHub repository or deploy from local files
+4. Railway will automatically detect the `package.json` and use the `serve` package
+5. **Important**: After deployment, configure both Google Maps and Firebase:
+
+   **Google Maps API Configuration:**
+   - Go to [Google Cloud Console](https://console.cloud.google.com/) > APIs & Services > Credentials
+   - Edit your API key
+   - Under "Application restrictions" > "HTTP referrers", add:
+     - `https://your-app-name.up.railway.app/*` (your Railway URL)
+     - `https://*.up.railway.app/*` (if you want to allow all Railway subdomains)
+   - Save changes
+
+   **Firebase Configuration:**
+   - Go to [Firebase Console](https://console.firebase.google.com/) > Your Project
+   - Go to **Authentication** > **Settings** > **Authorized domains**
+   - Click **Add domain**
+   - Add your Railway domain: `your-app-name.up.railway.app` (without `https://`)
+   - Click **Add**
+   - This allows Firebase Anonymous Authentication to work from your Railway URL
+
+6. Your app will be available at `https://your-app-name.up.railway.app`
+
+#### Option C: Any HTTPS Hosting
 
 Upload all files to your HTTPS hosting provider. The app requires HTTPS (except for localhost) due to Geolocation API requirements.
 
@@ -228,9 +267,23 @@ Upload all files to your HTTPS hosting provider. The app requires HTTPS (except 
 - Check browser console for Firebase errors
 
 ### Firebase errors
-- Verify Firebase configuration in `config/config.js`
+
+**Authentication errors (`auth/requests-from-referer-are-blocked`):**
+- Go to Firebase Console → Authentication → Settings → Authorized domains
+- Add your Railway domain: `mapruner-production.up.railway.app` (without `https://`)
+- Wait 1-2 minutes for changes to propagate
+- Clear browser cache and try again
+
+**Permission denied errors:**
+- Ensure Anonymous Authentication is enabled in Firebase Console
+- Verify your Railway domain is in Authorized domains (see above)
+- Check that Firebase security rules are published correctly
+- Verify Firebase configuration in `config/config.js` matches your project
+
+**General Firebase issues:**
 - Check Firebase Console for service status
 - Ensure Realtime Database is created and rules are published
+- Verify `authDomain` in config.js is your Firebase project domain (e.g., `maps-c9dfe.firebaseapp.com`), NOT your Railway domain
 
 ## Development
 
