@@ -630,8 +630,8 @@ body {
 .modal-card {
     background-color: var(--bg-primary);
     border-radius: 16px;
-    width: 100%;
-    max-width: 420px;
+    width: 50%;
+    max-width: 50%;
     padding: 1.5rem;
     box-shadow: var(--shadow-sm);
     display: flex;
@@ -714,9 +714,16 @@ body {
 
 /* Mobile responsive modal sizing */
 @media (max-width: 768px) {
-    .modal-card {
-        width: 90vw;
-        max-width: 90vw;
+    .modal-card,
+    .auth-modal,
+    .game-lobby-modal,
+    .join-game-modal,
+    .game-choice-modal,
+    .location-count-modal,
+    .location-selection-modal,
+    .location-list-view-modal {
+        width: 90vw !important;
+        max-width: 90vw !important;
         height: 70vh;
         max-height: 70vh;
         overflow-y: auto;
@@ -1538,7 +1545,7 @@ body {
 /* ==================== AUTH MODAL STYLES ==================== */
 
 .auth-modal {
-    max-width: none;
+    max-width: 50%;
 }
 
 .auth-tabs {
@@ -1774,7 +1781,7 @@ body {
 
 /* Game Lobby Modal */
 .game-lobby-modal {
-    max-width: none;
+    max-width: 50%;
 }
 
 .game-lobby-modal .modal-header {
@@ -1987,7 +1994,7 @@ body {
 
 /* Make lobby modal wider for teams */
 .game-lobby-modal {
-    max-width: none !important;
+    max-width: 50% !important;
 }
 
 /* Host Team Controls */
@@ -2363,7 +2370,8 @@ body {
 /* Mobile responsiveness for teams */
 @media (max-width: 600px) {
     .game-lobby-modal {
-        max-width: none !important;
+        max-width: 90vw !important;
+        width: 90vw !important;
     }
     
     .teams-container {
@@ -2385,7 +2393,7 @@ body {
 
 /* Join Game Modal */
 .join-game-modal {
-    max-width: none;
+    max-width: 50%;
 }
 
 .join-actions {
@@ -2453,7 +2461,7 @@ body {
 
 /* ==================== Game Choice Modal ==================== */
 .game-choice-modal {
-    max-width: none;
+    max-width: 50%;
     padding: 2rem;
     text-align: center;
     border-radius: 24px;
@@ -2622,7 +2630,8 @@ body {
     .game-choice-modal {
         padding: 1.5rem;
         margin: 1rem;
-        max-width: none;
+        max-width: 90vw !important;
+        width: 90vw !important;
     }
     
     .game-choice-icon {
@@ -2644,7 +2653,7 @@ body {
 
 /* Location Count Selection Modal */
 .location-count-modal {
-    max-width: none;
+    max-width: 50%;
 }
 
 .location-count-controls {
@@ -2727,7 +2736,7 @@ body {
 
 /* Location Selection Modal */
 .location-selection-modal {
-    max-width: none;
+    max-width: 50%;
     max-height: none;
     display: flex;
     flex-direction: column;
@@ -2848,7 +2857,7 @@ body {
 }
 
 .location-list-view-modal {
-    max-width: none;
+    max-width: 50%;
     max-height: none;
     display: flex;
     flex-direction: column;
@@ -2927,7 +2936,8 @@ body {
 /* Mobile responsiveness */
 @media (max-width: 480px) {
     .location-selection-modal {
-        max-width: none;
+        max-width: 90vw !important;
+        width: 90vw !important;
         max-height: none;
     }
     
@@ -2940,7 +2950,8 @@ body {
     }
     
     .location-list-view-modal {
-        max-width: none;
+        max-width: 90vw !important;
+        width: 90vw !important;
         max-height: none;
     }
     

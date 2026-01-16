@@ -8,9 +8,10 @@
 
 ### UI: Responsive Modal Sizing
 
-- Modal windows now use 90% viewport width and 70% height with internal scroll only on mobile devices (≤768px)
-- Desktop and tablet retain original modal sizing (max-width 420px, auto height)
-- Maintains proper viewport fit on mobile while preserving desktop UX
+- Desktop/Tablet: All modals now use 50% viewport width for better proportions
+- Mobile (≤768px): Modals use 90% viewport width and 70% height with internal scroll
+- All modal types (auth, lobby, game choice, location selection, etc.) follow consistent sizing rules
+- Maintains proper viewport fit on all screen sizes
 
 ### Production: Complete Console Log Removal
 
