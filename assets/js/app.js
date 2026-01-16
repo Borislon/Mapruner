@@ -179,7 +179,6 @@ async function handleLogin(event) {
             errorEl.style.display = 'block';
         }
     } catch (error) {
-        console.error('Login error:', error);
         errorEl.textContent = 'Login failed. Please try again.';
         errorEl.style.display = 'block';
     } finally {
@@ -213,7 +212,6 @@ async function handleRegister(event) {
             errorEl.style.display = 'block';
         }
     } catch (error) {
-        console.error('Registration error:', error);
         errorEl.textContent = 'Registration failed. Please try again.';
         errorEl.style.display = 'block';
     } finally {
@@ -302,7 +300,6 @@ function initializeGameChoiceModal() {
             // Try multiple approaches to create game
             // Approach 1: Call GameSession directly (if available)
             if (window.GameSession && typeof window.GameSession.createGame === 'function') {
-                console.log('Creating game via GameSession.createGame()');
                 window.GameSession.createGame();
                 return;
             }
@@ -310,17 +307,11 @@ function initializeGameChoiceModal() {
             // Approach 2: Trigger sidebar button click
             const sidebarCreateBtn = document.getElementById('createGameBtn');
             if (sidebarCreateBtn) {
-                console.log('Creating game via sidebar button click');
                 sidebarCreateBtn.click();
                 return;
             }
             
             // Fallback: Show error
-            console.error('Create Game: No method available', {
-                GameSession: window.GameSession,
-                hasCreateGame: window.GameSession ? typeof window.GameSession.createGame : 'N/A',
-                sidebarBtn: sidebarCreateBtn
-            });
             showError('Game system not ready. Please refresh the page.');
         });
     }
@@ -333,7 +324,6 @@ function initializeGameChoiceModal() {
             // Try multiple approaches to join game
             // Approach 1: Call GameSession directly (if available)
             if (window.GameSession && typeof window.GameSession.showJoinModal === 'function') {
-                console.log('Opening join modal via GameSession.showJoinModal()');
                 window.GameSession.showJoinModal();
                 return;
             }
@@ -341,13 +331,11 @@ function initializeGameChoiceModal() {
             // Approach 2: Trigger sidebar button click
             const sidebarJoinBtn = document.getElementById('joinGameBtn');
             if (sidebarJoinBtn) {
-                console.log('Opening join modal via sidebar button click');
                 sidebarJoinBtn.click();
                 return;
             }
             
             // Fallback: Show error
-            console.error('Join Game: No method available');
             showError('Game system not ready. Please refresh the page.');
         });
     }
@@ -465,7 +453,6 @@ async function loadAdminPoiList() {
         container.addEventListener('click', handleAdminPoiDelete);
         
     } catch (error) {
-        console.error('Error loading admin POI list:', error);
         container.innerHTML = '<p class="empty-state">Error loading POIs</p>';
     }
 }
@@ -495,7 +482,6 @@ async function handleAdminPoiDelete(event) {
         loadAdminPoiList();
         
     } catch (error) {
-        console.error('Error deleting POI:', error);
         showError('Failed to delete POI');
     }
 }
@@ -522,7 +508,6 @@ async function handleAdminDeleteAll() {
         showError('All POIs deleted successfully');
         
     } catch (error) {
-        console.error('Error deleting all POIs:', error);
         showError('Failed to delete all POIs');
     }
 }
@@ -564,12 +549,11 @@ async function initApp() {
                 const authModule = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
                 const userCredential = await authModule.signInAnonymously(window.firebaseAuth);
                 AppState.currentUserId = userCredential.user.uid;
-                console.log('Firebase anonymous auth successful, UID:', AppState.currentUserId);
                 
                 // Small delay to ensure auth state propagates
                 await new Promise(resolve => setTimeout(resolve, 500));
             } catch (authError) {
-                console.warn('Firebase anonymous auth failed:', authError);
+                // Auth failed silently
             }
         }
         
@@ -585,12 +569,10 @@ async function initApp() {
         const sessionCheck = window.UserAuth.checkSession();
         
         if (sessionCheck.valid) {
-            console.log('Valid session found:', sessionCheck.user);
             AppState.currentUser = sessionCheck.user;
             hideAuthModal();
             onAuthSuccess();
         } else {
-            console.log('No valid session, showing auth modal. Reason:', sessionCheck.reason);
             showAuthModal();
             setControlsEnabled(false);
             updateStatus('ready', 'Please login');
@@ -600,7 +582,6 @@ async function initApp() {
         setupEventListeners();
         
     } catch (error) {
-        console.error('Initialization error:', error);
         updateStatus('error', 'Initialization failed');
         showError('Failed to initialize app: ' + error.message);
     }
@@ -618,7 +599,6 @@ async function initializeMapIfNeeded() {
                 window.Geolocation.getCurrentPosition(
                     (loc) => resolve(loc),
                     (error, message) => {
-                        console.warn('Could not get initial location:', message);
                         resolve(null);
                     }
                 );
@@ -644,7 +624,6 @@ async function initializeMapIfNeeded() {
         }, 500);
         
     } catch (error) {
-        console.error('Map initialization error:', error);
         showError('Failed to load map: ' + error.message);
     }
 }
@@ -743,14 +722,6 @@ function updateGameVisibilityState(gameId, gameData) {
         visibility.myTeam = null;
     }
     
-    console.log('[Visibility] Updated game state:', {
-        inGame: visibility.inGame,
-        gameId: visibility.gameId,
-        status: visibility.status,
-        myTeam: visibility.myTeam,
-        playerCount: visibility.gamePlayers.size
-    });
-    
     // Refresh markers with new visibility
     refreshPlayerMarkers();
 }
@@ -766,8 +737,6 @@ function clearGameVisibilityState() {
     visibility.status = null;
     visibility.myTeam = null;
     visibility.gamePlayers.clear();
-    
-    console.log('[Visibility] Cleared game state - showing all ready players');
     
     // Refresh markers with new visibility
     refreshPlayerMarkers();
@@ -790,8 +759,6 @@ function refreshPlayerMarkers() {
             window.Maps.removeUserMarker(odeid);
         }
     });
-    
-    console.log('[Visibility] Refreshed player markers');
 }
 
 // ==================== DATABASE LISTENERS ====================
@@ -856,7 +823,7 @@ async function setupDatabaseListeners() {
             }
         );
     } catch (error) {
-        console.error('Error setting up database listeners:', error);
+        // Error setting up database listeners
     }
 }
 
@@ -877,7 +844,7 @@ async function setupPoiRealtimeListeners() {
         }
         AppState.poiListenersReady = true;
     } catch (error) {
-        console.error('Error setting up POI listeners:', error);
+        // Error setting up POI listeners
     }
 }
 
@@ -973,7 +940,6 @@ function startTracking() {
             handleLocationUpdate(location);
         },
         (error, message) => {
-            console.error('Geolocation error:', error, message);
             updateStatus('error', 'Location error');
             showError(message || 'Failed to get location');
         }
@@ -1006,7 +972,7 @@ function stopTracking() {
     // Remove user's location from database
     if (AppState.currentUserId) {
         window.Database.removeUserLocation(AppState.currentUserId).catch(error => {
-            console.error('Error removing location:', error);
+            // Error removing location
         });
     }
 }
@@ -1057,7 +1023,7 @@ function handleLocationUpdate(location) {
                     }
                 }
             }).catch(error => {
-                console.error('Error writing location to Firebase:', error);
+                // Error writing location to Firebase
             });
         }
     }
@@ -1166,7 +1132,7 @@ function syncReadyStatus() {
     if (window.Database && typeof window.Database.updateUserReadyStatus === 'function') {
         window.Database.updateUserReadyStatus(AppState.currentUserId, AppState.isReady)
             .catch(error => {
-                console.error('Error updating ready status:', error);
+                // Error updating ready status
             });
     }
 }
@@ -1272,7 +1238,6 @@ function hidePoiConfirmActions() {
 
 function populatePoiSelection({ name, lat, lng, address = '', placeId = null }) {
     if (typeof lat !== 'number' || typeof lng !== 'number') {
-        console.warn('populatePoiSelection: invalid coordinates', lat, lng);
         return;
     }
 
@@ -1499,7 +1464,6 @@ function fitMapToBothPoints(playerLat, playerLng, targetLat, targetLng) {
             }
         });
     } catch (error) {
-        console.error('Error fitting map bounds:', error);
         // Fallback to centering on target
         if (window.Maps && window.Maps.centerMapOnLocation) {
             window.Maps.centerMapOnLocation(targetLat, targetLng, 16);
@@ -1553,7 +1517,6 @@ async function removePoiById(poiId) {
         await window.Database.removeSessionPoi(poiId);
         handlePoiRemoval(poiId);
     } catch (error) {
-        console.error('Failed to remove POI:', error);
         showError('Unable to remove this place right now.');
     }
 }
@@ -1671,7 +1634,6 @@ async function handlePoiFormSubmit(event) {
         
         renderPoiPredictions([]);
     } catch (error) {
-        console.error('Error sharing POI:', error);
         showError('Unable to share this place right now. Please try again.');
     } finally {
         setPoiFormLoading(false);
@@ -1762,7 +1724,6 @@ function handleMapClickFallback(lat, lng) {
             }
         });
     } catch (error) {
-        console.error('Error in handleMapClickFallback:', error);
         showError('Could not identify location. Please try searching instead.');
     }
 }
@@ -2039,8 +2000,6 @@ function updateStatus(type, text) {
 }
 
 function showError(message) {
-    console.error('Error:', message);
-    
     const errorDiv = document.createElement('div');
     errorDiv.className = 'error-message';
     errorDiv.textContent = message;
@@ -2078,8 +2037,6 @@ function escapeHtml(text) {
  * @param {object} gameData - Full game data from Firebase
  */
 function onGameStarted(gameId, gameData) {
-    console.log('Game started! Entering play mode...', gameId, gameData);
-    
     // Update app state to reflect game is active
     AppState.activeGameId = gameId;
     AppState.activeGameData = gameData;
@@ -2149,13 +2106,11 @@ window.addEventListener('gameStarted', (event) => {
 // Listen for game joined event (entering lobby)
 window.addEventListener('gameJoined', (event) => {
     const { gameId, gameData } = event.detail;
-    console.log('[App] Game joined:', gameId);
     updateGameVisibilityState(gameId, gameData);
 });
 
 // Listen for game left event
 window.addEventListener('gameLeft', () => {
-    console.log('[App] Game left');
     clearGameVisibilityState();
     
     // Clear game-related state
@@ -2172,7 +2127,6 @@ window.addEventListener('gameLeft', () => {
 // Listen for game data updates (team changes, status changes)
 window.addEventListener('gameDataUpdated', (event) => {
     const { gameId, gameData } = event.detail;
-    console.log('[App] Game data updated:', gameId, gameData?.status);
     updateGameVisibilityState(gameId, gameData);
 });
 
@@ -2654,8 +2608,6 @@ async function checkLocationVisits(playerLat, playerLng) {
                         currentUser.username
                     );
                     
-                    console.log(`[LocationVisit] ${currentUser.username} visited location: ${location.name}`);
-                    
                     // Refresh the location list display
                     if (AppState.activeGameData) {
                         const updatedGame = await window.GameManager.getGame(AppState.activeGameId);
@@ -2665,7 +2617,7 @@ async function checkLocationVisits(playerLat, playerLng) {
                         }
                     }
                 } catch (error) {
-                    console.error('Error marking location as visited:', error);
+                    // Error marking location as visited
                 }
             }
         }
@@ -2680,13 +2632,11 @@ async function checkLocationVisits(playerLat, playerLng) {
  */
 async function registerServiceWorkerWithUpdates() {
     if (!('serviceWorker' in navigator)) {
-        console.log('[SW] Service Worker not supported in this browser');
         return;
     }
 
     try {
         const registration = await navigator.serviceWorker.register('service-worker.js');
-        console.log('[SW] Service Worker registered successfully');
 
         // Listen for when a new service worker is waiting to take over
         registration.addEventListener('updatefound', () => {
@@ -2703,11 +2653,11 @@ async function registerServiceWorkerWithUpdates() {
 
         // Also check if we're already controlling with a new version
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            console.log('[SW] Controller changed - new service worker is now active');
+            // Controller changed
         });
 
     } catch (error) {
-        console.error('[SW] Service Worker registration failed:', error);
+        // Service worker registration failed
     }
 }
 
@@ -2715,8 +2665,6 @@ async function registerServiceWorkerWithUpdates() {
  * Show update notification toast
  */
 function showUpdateNotification() {
-    console.log('[SW] Update available - showing notification');
-
     let container = document.getElementById('swUpdateContainer');
     if (!container) {
         container = document.createElement('div');

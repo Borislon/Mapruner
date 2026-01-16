@@ -351,5 +351,3 @@ window.WinConditions = {
     }
 };
 
-console.log('WinConditions module loaded');
-

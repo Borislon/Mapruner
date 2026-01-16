@@ -354,5 +354,3 @@ window.TeamManager = {
     getTeamReadyStatus
 };
 
-console.log('TeamManager module loaded');
-

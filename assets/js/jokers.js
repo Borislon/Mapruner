@@ -431,5 +431,3 @@ window.Jokers = {
     DEFINITIONS: JOKER_DEFINITIONS
 };
 
-console.log('JokerSystem module loaded');
-

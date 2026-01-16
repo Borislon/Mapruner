@@ -326,5 +326,3 @@ window.Chat = {
     QUICK_REPLIES
 };
 
-console.log('GameChat module loaded');
-

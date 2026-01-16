@@ -315,5 +315,4 @@ window.LandmarkAssignment = {
     prepareGameStart
 };
 
-console.log('LandmarkAssignment module loaded');
 

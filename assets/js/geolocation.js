@@ -67,7 +67,7 @@ function getCurrentPosition(successCallback, errorCallback) {
             },
             (fastError) => {
                 // Fast method failed, try accurate method with longer timeout
-                console.log('Fast geolocation failed, trying high accuracy...');
+                
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
                         const location = {

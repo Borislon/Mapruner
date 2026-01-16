@@ -11,19 +11,15 @@ function getCacheName(baseName) {
 }
 
 if (workbox) {
-    console.log(`Yay! Workbox is loaded 🎉 (Cache version: ${CACHE_VERSION})`);
-
     // ==================== CACHE CLEANUP ====================
     // Delete old caches when a new version is deployed
     self.addEventListener('activate', (event) => {
-        console.log('[Service Worker] Activating and cleaning up old caches...');
         event.waitUntil(
             caches.keys().then((cacheNames) => {
                 return Promise.all(
                     cacheNames.map((cacheName) => {
                         // Check if this cache belongs to our app and is outdated
                         if (cacheName.startsWith(CACHE_PREFIX) && !cacheName.includes(`v${CACHE_VERSION}`)) {
-                            console.log(`[Service Worker] Deleting old cache: ${cacheName}`);
                             return caches.delete(cacheName);
                         }
                     })
@@ -70,6 +66,4 @@ if (workbox) {
     self.skipWaiting();
     workbox.core.clientsClaim();
 
-} else {
-    console.log(`Boo! Workbox didn't load 😬`);
 }

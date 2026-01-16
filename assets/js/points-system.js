@@ -33,7 +33,6 @@ async function awardPoints(gameId, username, reason, metadata = {}) {
     const amount = POINT_VALUES[reason];
     
     if (amount === undefined) {
-        console.warn(`Unknown point reason: ${reason}`);
         return { success: false, error: 'Unknown point reason' };
     }
     
@@ -306,5 +305,4 @@ window.PointsSystem = {
     formatPoints
 };
 
-console.log('PointsSystem module loaded');
 

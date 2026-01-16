@@ -166,7 +166,6 @@ class FoundMechanic {
                 timestamp: data.timestamp
             };
         } catch (error) {
-            console.error('Error getting player location:', error);
             return null;
         }
     }
@@ -469,5 +468,4 @@ window.Found = {
     LANDMARK_VISIT_THRESHOLD
 };
 
-console.log('FoundMechanic module loaded');
 

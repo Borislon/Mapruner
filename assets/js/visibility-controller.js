@@ -434,5 +434,3 @@ window.Visibility = {
     TeamType: VisibilityTeamType
 };
 
-console.log('VisibilityController module loaded');
-

@@ -336,5 +336,3 @@ window.Timer = {
     formatDuration
 };
 
-console.log('GameTimer module loaded');
-
