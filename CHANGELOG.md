@@ -6,6 +6,12 @@
 
 - Set all modal dialogs to 90% viewport width, 70% viewport height, with internal scrolling to stay within the viewport
 
+### UI: Responsive Modal Sizing
+
+- Modal windows now use 90% viewport width and 70% height with internal scroll only on mobile devices (≤768px)
+- Desktop and tablet retain original modal sizing (max-width 420px, auto height)
+- Maintains proper viewport fit on mobile while preserving desktop UX
+
 ### Production: Complete Console Log Removal
 
 - Removed ALL console.log, console.warn, console.error statements from production code
