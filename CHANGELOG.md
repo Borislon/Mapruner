@@ -2,6 +2,14 @@
 
 ## 2026-01-16
 
+### Fix: Camera View Interruption on Game Start
+
+- Fixed camera view changing unexpectedly when a game starts
+- Removed `adjustMapBounds()` call from `removeUserMarker()` to prevent camera movement during visibility updates
+- Players can now maintain their zoom level and map position when game starts, without camera jumping or auto-resizing
+- Map bounds are now only adjusted when new markers are added, not when markers are removed
+- Improves user experience by allowing uninterrupted map navigation during game transitions
+
 ### Fix: Map Auto-Resize Issue on Mobile
 
 - Fixed map auto-resizing every second during gameplay, which prevented users from zooming and panning

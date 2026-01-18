@@ -194,11 +194,13 @@ function removeUserMarker(userId) {
     }
     
     // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:175',message:'removeUserMarker - calling adjustMapBounds',data:{userId:userId?.substring(0,8),markersAfter:userMarkers.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
+    fetch('http://127.0.0.1:7242/ingest/bac47ec3-1512-4f1b-94cd-6f686f21858c',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'maps.js:195',message:'removeUserMarker - NOT calling adjustMapBounds',data:{userId:userId?.substring(0,8),markersAfter:userMarkers.size},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
     // #endregion
     
-    // Adjust bounds after removal
-    adjustMapBounds();
+    // Do NOT call adjustMapBounds() here - only adjust when adding new markers
+    // This prevents the camera from moving when markers are removed during
+    // game start or visibility updates, allowing players to maintain their
+    // current view (zoom/pan) without interruption
 }
 
 /**
