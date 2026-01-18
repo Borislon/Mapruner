@@ -2149,6 +2149,27 @@ body {
     transform: translateX(20px);
 }
 
+/* Game Settings Section */
+.game-settings-section {
+    margin: 1rem 0;
+    position: relative;
+}
+
+.settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.settings-header h3 {
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
 /* Game Settings Container (Two Squares Side by Side) */
 .game-settings-container {
     display: grid;

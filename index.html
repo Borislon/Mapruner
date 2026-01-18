@@ -315,11 +315,15 @@
             </div>
             
             <!-- Host Game Settings (only visible to host) -->
-            <div class="game-settings-container host-only" id="gameSettingsContainer" style="display: none;">
-                <!-- Team Assignment Settings Square (Left) -->
+            <div class="game-settings-section host-only" id="gameSettingsSection" style="display: none;">
+                <div class="settings-header">
+                    <h3>Settings</h3>
+                </div>
+                <div class="game-settings-container" id="gameSettingsContainer">
+                <!-- Team Settings Square (Left) -->
                 <div class="settings-square settings-square-left">
                     <div class="settings-square-header">
-                        <h3 class="settings-square-title">Team Assignment</h3>
+                        <h3 class="settings-square-title">Team</h3>
                     </div>
                     <div class="settings-square-content">
                         <div class="team-mode-selector">
@@ -342,7 +346,7 @@
                 <!-- Location Settings Square (Right) -->
                 <div class="settings-square settings-square-right">
                     <div class="settings-square-header">
-                        <h3 class="settings-square-title">Location Settings</h3>
+                        <h3 class="settings-square-title">Location</h3>
                     </div>
                     <div class="settings-square-content">
                         <button type="button" class="btn btn-primary btn-sm settings-location-btn" id="locationsBtn">
@@ -356,6 +360,7 @@
                             <span class="control-label">Show Location List to Blue Team</span>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
             

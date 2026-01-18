@@ -2,6 +2,30 @@
 
 ## 2026-01-16
 
+### UI: Game Lobby Settings Label and Title Updates
+
+Added "Settings" header label above the game settings squares (matching the "Teams" header style) and simplified square titles from "Team Assignment" to "Team" and "Location Settings" to "Location" for a cleaner interface.
+
+#### Changes
+
+- Added "Settings" header label above the game settings container (similar to "Teams (1/10)" label)
+- Changed left square title from "Team Assignment" to "Team"
+- Changed right square title from "Location Settings" to "Location"
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added `.game-settings-section` wrapper with `.settings-header` containing "Settings" label
+  - Updated square titles to "Team" and "Location"
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.game-settings-section` and `.settings-header` styles matching teams-header styling
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Updated visibility control to reference `gameSettingsSection` instead of `gameSettingsContainer`
+
+---
+
 ### UI: Game Lobby Restructure
 
 Restructured the game lobby layout to improve organization and user experience. The Teams section now appears directly after the Room Code, and game settings are divided into two distinct square containers side by side.
