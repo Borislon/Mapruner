@@ -75,11 +75,21 @@
      * @returns {Promise<Object>} - Object mapping set IDs to set data
      */
     async function getAllLocationSets() {
-        const db = await getDb();
-        const dbModule = await loadDatabaseModule();
-        
-        const snapshot = await dbModule.get(dbModule.ref(db, 'locationSets'));
-        return snapshot.val() || {};
+        try {
+            const db = await getDb();
+            const dbModule = await loadDatabaseModule();
+            
+            const locationSetsRef = dbModule.ref(db, 'locationSets');
+            const snapshot = await dbModule.get(locationSetsRef);
+            
+            if (!snapshot.exists()) {
+                return {};
+            }
+            
+            return snapshot.val() || {};
+        } catch (error) {
+            throw new Error('Failed to load location sets: ' + error.message);
+        }
     }
     
     /**

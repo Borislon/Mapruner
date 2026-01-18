@@ -183,9 +183,15 @@
       ".read": "auth != null",
       ".write": "auth != null",
       "$setId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
         ".validate": "newData.hasChildren(['name', 'locations', 'createdAt', 'locationCount'])",
-        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64" },
-        "locations": { ".validate": "newData.hasChildren()" },
+        "name": { 
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64" 
+        },
+        "locations": { 
+          ".validate": "newData.hasChildren()" 
+        },
         "$locationId": {
           ".validate": "newData.hasChildren(['id', 'name', 'lat', 'lng', 'source'])",
           "id": { ".validate": "newData.isString()" },
@@ -193,7 +199,7 @@
           "address": { ".validate": "newData.isString() || newData.val() == null" },
           "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
           "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
-          "source": { ".validate": "newData.isString() && (newData.val() == 'poi' || newData.val() == 'landmark')" }
+          "source": { ".validate": "newData.isString() && (newData.val() == 'poi' || newData.val() == 'landmark' || newData.val() == 'custom')" }
         },
         "createdAt": { ".validate": "newData.isNumber() && newData.val() > 0" },
         "locationCount": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 15" }
