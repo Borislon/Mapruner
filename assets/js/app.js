@@ -1944,9 +1944,6 @@ function updateUsersList() {
                     <span class="user-item-time">${timeText}</span>
                 </div>
             </div>
-            <div class="user-item-location">
-                Lat: ${user.lat.toFixed(6)}, Lng: ${user.lng.toFixed(6)}
-            </div>
         `;
         
         usersList.appendChild(userItem);

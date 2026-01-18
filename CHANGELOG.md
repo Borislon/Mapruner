@@ -2,6 +2,13 @@
 
 ## 2026-01-16
 
+### Privacy: Remove Coordinates from Other Users Panel
+
+- Removed coordinate display (Lat/Lng) from the "Other Users" info panel
+- Coordinates are now private and only shown on the map, not in the user list
+- Users can still see name, ready status, and last time seen for other users
+- Improves privacy for production launch by keeping location data more private
+
 ### Fix: Camera View Interruption on Game Start
 
 - Fixed camera view changing unexpectedly when a game starts
