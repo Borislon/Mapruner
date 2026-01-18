@@ -1954,15 +1954,36 @@ function updateDistancesList() {
     const distancesList = document.getElementById('distancesList');
     if (!distancesList) return;
     
-    if (AppState.distances.size === 0) {
-        distancesList.innerHTML = '<p class="empty-state">Calculate distances when users connect</p>';
+    const visibility = AppState.gameVisibility;
+    
+    // If not in a game, show empty state
+    if (!visibility.inGame) {
+        distancesList.innerHTML = '<p class="empty-state">Join a game to see distances</p>';
+        return;
+    }
+    
+    // Filter distances to only players in the same game
+    const gameDistances = [];
+    
+    AppState.distances.forEach((distance, visitorId) => {
+        const user = AppState.otherUsers.get(visitorId);
+        if (!user || !user.username) return;
+        
+        // Check if this player is in the same game
+        if (visibility.gamePlayers.has(user.username)) {
+            gameDistances.push([visitorId, distance]);
+        }
+    });
+    
+    if (gameDistances.length === 0) {
+        distancesList.innerHTML = '<p class="empty-state">No players in game yet</p>';
         return;
     }
     
     distancesList.innerHTML = '';
     
-    const sortedDistances = Array.from(AppState.distances.entries())
-        .sort((a, b) => a[1] - b[1]);
+    // Sort by distance (closest first)
+    const sortedDistances = gameDistances.sort((a, b) => a[1] - b[1]);
     
     sortedDistances.forEach(([visitorId, distance], index) => {
         const distanceItem = document.createElement('div');

@@ -2,6 +2,13 @@
 
 ## 2026-01-16
 
+### Feature: Filter Distances by Game Membership
+
+- Distances panel now only shows distances to players in the same game
+- If player is not in a game, shows "Join a game to see distances" message
+- If player is in a game but no other players yet, shows "No players in game yet"
+- Improves clarity by filtering out distances to players not in the current game session
+
 ### Privacy: Remove Coordinates from Other Users Panel
 
 - Removed coordinate display (Lat/Lng) from the "Other Users" info panel
