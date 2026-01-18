@@ -103,8 +103,14 @@ const GameSession = (function() {
         ui.locationSelectionRequired = document.getElementById('locationSelectionRequired');
         ui.randomLocationBtn = document.getElementById('randomLocationBtn');
         ui.clearLocationBtn = document.getElementById('clearLocationBtn');
+        ui.customLocationBtn = document.getElementById('customLocationBtn');
         ui.cancelLocationSelectionBtn = document.getElementById('cancelLocationSelectionBtn');
         ui.doneLocationSelectionBtn = document.getElementById('doneLocationSelectionBtn');
+        
+        // Custom location modal UI elements
+        ui.customLocationModal = document.getElementById('customLocationModal');
+        ui.customLocationForm = document.getElementById('customLocationForm');
+        ui.closeCustomLocationBtn = document.getElementById('closeCustomLocationBtn');
     }
 
     /**
@@ -200,8 +206,21 @@ const GameSession = (function() {
             ui.clearLocationBtn.addEventListener('click', handleClearLocationSelection);
         }
         
+        if (ui.customLocationBtn) {
+            ui.customLocationBtn.addEventListener('click', showCustomLocationModal);
+        }
+        
         if (ui.cancelLocationSelectionBtn) {
             ui.cancelLocationSelectionBtn.addEventListener('click', hideLocationSelectionModal);
+        }
+        
+        // Custom location modal event listeners
+        if (ui.closeCustomLocationBtn) {
+            ui.closeCustomLocationBtn.addEventListener('click', hideCustomLocationModal);
+        }
+        
+        if (ui.customLocationForm) {
+            ui.customLocationForm.addEventListener('submit', handleCustomLocationSubmit);
         }
         
         if (ui.doneLocationSelectionBtn) {
@@ -1644,6 +1663,156 @@ const GameSession = (function() {
         }
     }
 
+    /**
+     * Show custom location modal
+     */
+    function showCustomLocationModal() {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        if (ui.customLocationModal) {
+            ui.customLocationModal.classList.add('active');
+            ui.customLocationModal.setAttribute('aria-hidden', 'false');
+            
+            // Enable map clicks for custom location
+            window.customLocationModalOpen = true;
+            
+            // Initialize custom location form if needed
+            initializeCustomLocationForm();
+        }
+    }
+    
+    /**
+     * Hide custom location modal
+     */
+    function hideCustomLocationModal() {
+        if (ui.customLocationModal) {
+            ui.customLocationModal.classList.remove('active');
+            ui.customLocationModal.setAttribute('aria-hidden', 'true');
+            
+            // Disable map clicks for custom location
+            window.customLocationModalOpen = false;
+            
+            // Reset form
+            if (ui.customLocationForm) {
+                ui.customLocationForm.reset();
+            }
+        }
+    }
+    
+    /**
+     * Initialize custom location form handlers
+     */
+    function initializeCustomLocationForm() {
+        if (!ui.customLocationForm) return;
+        
+        const nameInput = document.getElementById('customLocationName');
+        const searchInput = document.getElementById('customLocationSearch');
+        const latInput = document.getElementById('customLocationLat');
+        const lngInput = document.getElementById('customLocationLng');
+        const useCurrentBtn = document.getElementById('customLocationUseCurrent');
+        const searchResults = document.getElementById('customLocationSearchResults');
+        
+        // Use current location button
+        if (useCurrentBtn) {
+            useCurrentBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (AppState.currentLocation) {
+                    if (latInput) latInput.value = AppState.currentLocation.lat;
+                    if (lngInput) lngInput.value = AppState.currentLocation.lng;
+                }
+            });
+        }
+        
+        // Search input handler (reuse POI search logic)
+        if (searchInput) {
+            let searchTimeout;
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                const query = e.target.value.trim();
+                
+                if (query.length < 3) { // Minimum characters for search
+                    if (searchResults) {
+                        searchResults.innerHTML = '';
+                        searchResults.classList.remove('visible');
+                    }
+                    return;
+                }
+                
+                searchTimeout = setTimeout(() => {
+                    if (typeof window.requestPlacePredictions === 'function' && searchResults) {
+                        window.requestPlacePredictions(query, searchResults);
+                    }
+                }, 250); // POI_PREDICTION_DEBOUNCE
+            });
+        }
+        
+        // Handle search result clicks
+        if (searchResults) {
+            searchResults.addEventListener('click', (e) => {
+                const option = e.target.closest('[data-poi-prediction]');
+                if (!option) return;
+                e.preventDefault();
+                const { placeId, description } = option.dataset;
+                if (placeId && typeof window.fetchPoiDetails === 'function') {
+                    window.fetchPoiDetails(placeId, description || option.textContent, {
+                        targetForm: 'customLocation'
+                    });
+                }
+            });
+        }
+    }
+    
+    /**
+     * Handle custom location form submission
+     */
+    async function handleCustomLocationSubmit(event) {
+        event.preventDefault();
+        
+        if (!state.isHost || !state.currentRoom) return;
+        
+        const nameInput = document.getElementById('customLocationName');
+        const latInput = document.getElementById('customLocationLat');
+        const lngInput = document.getElementById('customLocationLng');
+        
+        const name = nameInput?.value.trim();
+        const lat = parseFloat(latInput?.value);
+        const lng = parseFloat(lngInput?.value);
+        
+        if (!name || isNaN(lat) || isNaN(lng)) {
+            showError('Please fill in all required fields');
+            return;
+        }
+        
+        try {
+            // Create custom location data
+            const customLocation = {
+                name: name,
+                lat: lat,
+                lng: lng,
+                address: '', // Can be enhanced later
+                source: 'custom',
+                id: `custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+            };
+            
+            // Add to available locations
+            locationSelectionState.availableLocations.push(customLocation);
+            
+            // Re-render location selection list
+            renderLocationSelectionList();
+            
+            // Reset form
+            if (ui.customLocationForm) {
+                ui.customLocationForm.reset();
+            }
+            
+            // Show success message
+            showError('Custom location added!', 'success');
+            
+        } catch (error) {
+            showError('Failed to add custom location: ' + error.message);
+        }
+    }
+    
     /**
      * Initialize the game session module
      */

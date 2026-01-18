@@ -79,6 +79,7 @@ const AppState = {
         places: null,
         sessionToken: null
     },
+    currentPoiSearchTarget: null, // Target container for POI search results (for custom location form)
     previewPoiMarker: null,
     // Game visibility state - controls which players are shown on map
     gameVisibility: {
@@ -1693,7 +1694,78 @@ function handleMapClick(lat, lng) {
         showError('Please login to add POIs.');
         return;
     }
+    
+    // Check if custom location modal is open
+    if (window.customLocationModalOpen) {
+        handleCustomLocationMapClick(lat, lng);
+        return;
+    }
+    
     handleMapClickFallback(lat, lng);
+}
+
+/**
+ * Handle map click when custom location modal is open
+ */
+function handleCustomLocationMapClick(lat, lng) {
+    try {
+        const geocoder = new google.maps.Geocoder();
+        geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+            if (status === google.maps.GeocoderStatus.OK && results && results.length > 0) {
+                const result = results[0];
+                const address = result.formatted_address;
+                const placeId = result.place_id || null;
+                
+                let name = '';
+                
+                if (result.address_components) {
+                    const poiComponent = result.address_components.find(comp => 
+                        comp.types.includes('point_of_interest') || 
+                        comp.types.includes('establishment') ||
+                        comp.types.includes('premise')
+                    );
+                    if (poiComponent) name = poiComponent.long_name;
+                }
+
+                if (!name && result.address_components) {
+                    const routeComponent = result.address_components.find(comp => comp.types.includes('route'));
+                    if (routeComponent) name = routeComponent.long_name;
+                }
+                
+                if (!name) name = address.split(',')[0];
+                name = name || 'Selected Location';
+                
+                populateCustomLocationForm({ name, lat, lng, address, placeId });
+            } else {
+                const fallbackName = `Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+                populateCustomLocationForm({ name: fallbackName, lat, lng, address: '' });
+            }
+        });
+    } catch (error) {
+        showError('Could not identify location. Please try searching instead.');
+    }
+}
+
+/**
+ * Populate custom location form with location data
+ */
+function populateCustomLocationForm({ name, lat, lng, address = '', placeId = null }) {
+    const nameInput = document.getElementById('customLocationName');
+    const latInput = document.getElementById('customLocationLat');
+    const lngInput = document.getElementById('customLocationLng');
+    
+    if (nameInput) nameInput.value = name;
+    if (latInput) latInput.value = lat;
+    if (lngInput) lngInput.value = lng;
+    
+    // If we have a placeId, fetch full details
+    if (placeId && typeof fetchPoiDetails === 'function') {
+        fetchPoiDetails(placeId, name || address, {
+            targetForm: 'customLocation',
+            fallbackLat: lat,
+            fallbackLng: lng
+        });
+    }
 }
 
 function handleMapClickFallback(lat, lng) {
@@ -1753,7 +1825,13 @@ function populatePoiFromPlaceId(placeId, fallbackName, fallbackAddress, lat, lng
     });
 }
 
-function requestPlacePredictions(query) {
+function requestPlacePredictions(query, targetContainer = null) {
+    // Store target container for custom location form
+    if (targetContainer) {
+        AppState.currentPoiSearchTarget = targetContainer;
+    } else {
+        AppState.currentPoiSearchTarget = null;
+    }
     const services = ensurePlacesServices();
     if (!services || !services.autocomplete) return;
 
@@ -1771,16 +1849,18 @@ function requestPlacePredictions(query) {
     }
 
     services.autocomplete.getPlacePredictions(request, (predictions, status) => {
+        const targetContainer = AppState.currentPoiSearchTarget || null;
         if (status !== google.maps.places.PlacesServiceStatus.OK || !predictions) {
-            renderPoiPredictions([]);
+            renderPoiPredictions([], targetContainer);
             return;
         }
-        renderPoiPredictions(predictions.slice(0, MAX_POI_RESULTS));
+        renderPoiPredictions(predictions.slice(0, MAX_POI_RESULTS), targetContainer);
     });
 }
 
-function renderPoiPredictions(predictions) {
-    if (!PoiUI.resultsContainer) return;
+function renderPoiPredictions(predictions, targetContainer = null) {
+    const container = targetContainer || PoiUI.resultsContainer;
+    if (!container) return;
 
     if (!predictions || !predictions.length) {
         PoiUI.resultsContainer.innerHTML = '';
@@ -1800,9 +1880,9 @@ function renderPoiPredictions(predictions) {
         fragment.appendChild(button);
     });
 
-    PoiUI.resultsContainer.innerHTML = '';
-    PoiUI.resultsContainer.appendChild(fragment);
-    PoiUI.resultsContainer.classList.add('visible');
+    container.innerHTML = '';
+    container.appendChild(fragment);
+    container.classList.add('visible');
 }
 
 function fetchPoiDetails(placeId, fallbackDescription = '', options = {}) {
@@ -1816,13 +1896,20 @@ function fetchPoiDetails(placeId, fallbackDescription = '', options = {}) {
     }, (place, status) => {
         if (status !== google.maps.places.PlacesServiceStatus.OK || !place || !place.geometry || !place.geometry.location) {
             if (typeof options.fallbackLat === 'number' && typeof options.fallbackLng === 'number') {
-                populatePoiSelection({
+                const locationData = {
                     name: fallbackDescription || 'Selected Location',
                     lat: options.fallbackLat,
                     lng: options.fallbackLng,
                     address: options.fallbackAddress || '',
                     placeId: null
-                });
+                };
+                
+                // Check if this is for custom location form
+                if (options.targetForm === 'customLocation') {
+                    populateCustomLocationForm(locationData);
+                } else {
+                    populatePoiSelection(locationData);
+                }
             } else {
                 showError('Unable to load place details right now.');
             }
@@ -1834,7 +1921,13 @@ function fetchPoiDetails(placeId, fallbackDescription = '', options = {}) {
         const resolvedName = place.name || fallbackDescription || 'Selected Location';
         const resolvedAddress = place.formatted_address || options.fallbackAddress || fallbackDescription || '';
 
-        populatePoiSelection({ name: resolvedName, lat, lng, address: resolvedAddress, placeId });
+        // Check if this is for custom location form
+        if (options.targetForm === 'customLocation') {
+            populateCustomLocationForm({ name: resolvedName, lat, lng, address: resolvedAddress, placeId });
+        } else {
+            populatePoiSelection({ name: resolvedName, lat, lng, address: resolvedAddress, placeId });
+        }
+        
         renderPoiPredictions([]);
         AppState.poiServices.sessionToken = new google.maps.places.AutocompleteSessionToken();
     });
@@ -2768,6 +2861,11 @@ window.AppState = AppState;
 
 // Expose showError for other modules
 window.showError = showError;
+
+// Expose POI functions for custom location form
+window.requestPlacePredictions = requestPlacePredictions;
+window.renderPoiPredictions = renderPoiPredictions;
+window.fetchPoiDetails = fetchPoiDetails;
 
 // Register Service Worker with update detection
 registerServiceWorkerWithUpdates();

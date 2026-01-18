@@ -413,6 +413,7 @@
             <div class="location-selection-controls">
                 <button type="button" class="btn btn-secondary" id="randomLocationBtn">🎲 Random</button>
                 <button type="button" class="btn btn-secondary" id="clearLocationBtn">Clear</button>
+                <button type="button" class="btn btn-secondary" id="customLocationBtn">Custom</button>
             </div>
             
             <div class="location-selection-list" id="locationSelectionList">
@@ -423,6 +424,51 @@
                 <button type="button" class="btn btn-secondary" id="cancelLocationSelectionBtn">Cancel</button>
                 <button type="button" class="btn btn-primary" id="doneLocationSelectionBtn" disabled>Done</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Custom Location Modal (bottom panel) -->
+    <div class="modal-overlay bottom-modal" id="customLocationModal" aria-hidden="true">
+        <div class="modal-card bottom-modal-card" role="dialog" aria-modal="true" aria-labelledby="customLocationTitle">
+            <div class="modal-header">
+                <h2 id="customLocationTitle">📍 Add Custom Location</h2>
+                <button type="button" class="modal-close-btn" id="closeCustomLocationBtn" aria-label="Close">✕</button>
+            </div>
+            
+            <form id="customLocationForm" class="poi-form">
+                <label class="poi-label" for="customLocationName">Name</label>
+                <input type="text" id="customLocationName" placeholder="Coffee stop, meetup point..." maxlength="64" required>
+
+                <label class="poi-label" for="customLocationSearch">Search (optional)</label>
+                <div class="poi-search-wrapper">
+                    <input type="text" id="customLocationSearch" placeholder="Search via Google Places">
+                    <div id="customLocationSearchResults" class="poi-search-results" aria-live="polite"></div>
+                </div>
+
+                <!-- Inline Confirmation Actions (Hidden by default) -->
+                <div id="customLocationConfirmActions" class="poi-confirm-actions" style="display: none;">
+                    <div class="selected-poi-info">
+                        <strong>Selected:</strong> <span id="customSelectedLocationName"></span>
+                    </div>
+                    <div class="poi-action-buttons">
+                        <button type="button" class="btn btn-secondary" id="cancelCustomLocationBtn">Cancel</button>
+                        <button type="button" class="btn btn-primary" id="confirmCustomLocationBtn">Add Place</button>
+                    </div>
+                </div>
+                
+                <div class="poi-coordinates">
+                    <div>
+                        <label class="poi-label" for="customLocationLat">Latitude</label>
+                        <input type="number" id="customLocationLat" step="0.000001" placeholder="e.g. 37.7749" required>
+                    </div>
+                    <div>
+                        <label class="poi-label" for="customLocationLng">Longitude</label>
+                        <input type="number" id="customLocationLng" step="0.000001" placeholder="-122.4194" required>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-tertiary" id="customLocationUseCurrent">Use current location</button>
+                <button type="submit" class="btn btn-primary">Add Location</button>
+            </form>
         </div>
     </div>
 
