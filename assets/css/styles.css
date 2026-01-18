@@ -2149,6 +2149,84 @@ body {
     transform: translateX(20px);
 }
 
+/* Game Settings Container (Two Squares Side by Side) */
+.game-settings-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+/* Settings Square */
+.settings-square {
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    min-height: 150px;
+}
+
+.settings-square-header {
+    padding: 0.75rem 1rem 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.settings-square-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.settings-square-content {
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    flex: 1;
+}
+
+/* Team Assignment Settings Square */
+.settings-square-left .team-mode-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+}
+
+.settings-square-left .team-mode-selector .control-label {
+    font-size: 0.85rem;
+    margin-bottom: 0.25rem;
+}
+
+.team-mode-buttons {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.team-mode-buttons .btn-sm {
+    flex: 1;
+}
+
+.settings-square-left .team-visibility-toggle {
+    margin-top: auto;
+}
+
+/* Location Settings Square */
+.settings-square-right .settings-square-content {
+    justify-content: flex-start;
+}
+
+.settings-location-btn {
+    width: 100%;
+}
+
+.settings-square-right .team-visibility-toggle {
+    margin-top: 0;
+}
+
 /* Teams Section */
 .lobby-teams-section {
     margin: 1rem 0;
@@ -2393,6 +2471,15 @@ body {
     background: var(--bg-tertiary);
 }
 
+[data-theme="dark"] .game-settings-container {
+    /* Inherits from light mode */
+}
+
+[data-theme="dark"] .settings-square {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+}
+
 [data-theme="dark"] .team-column.team-blue {
     background: linear-gradient(180deg, hsla(210, 100%, 50%, 0.12), transparent);
 }
@@ -2440,6 +2527,16 @@ body {
     .team-controls-row {
         flex-direction: column;
         align-items: flex-start;
+    }
+    
+    /* Stack settings squares on mobile */
+    .game-settings-container {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+    
+    .settings-square {
+        min-height: 120px;
     }
 }
 

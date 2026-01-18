@@ -2,6 +2,41 @@
 
 ## 2026-01-16
 
+### UI: Game Lobby Restructure
+
+Restructured the game lobby layout to improve organization and user experience. The Teams section now appears directly after the Room Code, and game settings are divided into two distinct square containers side by side.
+
+#### Changes
+
+- **Teams Section Moved**: Teams section now appears directly below the Room Code section (previously appeared after game settings)
+- **Game Settings Split**: Game settings divided into two side-by-side square containers:
+  - **Left Square**: Team Assignment settings (Manual/Random buttons and Hide Teams toggle)
+  - **Right Square**: Location Settings (Locations button and Show Location List toggle)
+- **Improved Layout**: Clear separation between team management and game configuration options
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Moved Teams section to appear after Room Code section
+  - Split team controls into two separate square containers with headers
+  - Left square contains team assignment settings
+  - Right square contains location settings
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.game-settings-container` with 2-column grid layout
+  - Added `.settings-square` styling for both left and right containers
+  - Added `.settings-square-header` and `.settings-square-title` for section headers
+  - Added `.settings-square-content` for flexible content layout
+  - Added mobile responsive styles to stack squares vertically on small screens
+  - Added dark mode support for settings squares
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Updated `teamControls` reference to use new `gameSettingsContainer` ID
+
+---
+
+## 2026-01-16
+
 ### Feature: Filter Distances by Game Membership
 
 - Distances panel now only shows distances to players in the same game

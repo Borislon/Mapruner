@@ -259,36 +259,6 @@
                 </div>
                 <p class="room-code-hint">Share this code with friends to join</p>
             </div>
-            
-            <!-- Host Team Controls (only visible to host) -->
-            <div class="team-controls host-only" id="teamControls" style="display: none;">
-                <div class="team-controls-row">
-                    <div class="team-mode-selector">
-                        <span class="control-label">Team Assignment:</span>
-                        <button type="button" class="btn btn-sm" id="manualTeamBtn">Manual</button>
-                        <button type="button" class="btn btn-sm btn-primary" id="randomTeamBtn">Random</button>
-                    </div>
-                    <div class="team-visibility-toggle">
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="hideTeamsToggle">
-                            <span class="toggle-slider"></span>
-                        </label>
-                        <span class="control-label">Hide Teams</span>
-                    </div>
-                </div>
-                <div class="team-controls-row">
-                    <button type="button" class="btn btn-primary btn-sm" id="locationsBtn">
-                        📍 Locations
-                    </button>
-                    <div class="team-visibility-toggle">
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="showLocationListToggle">
-                            <span class="toggle-slider"></span>
-                        </label>
-                        <span class="control-label">Show Location List to Blue Team</span>
-                    </div>
-                </div>
-            </div>
 
             <!-- Teams Section -->
             <div class="lobby-teams-section">
@@ -340,6 +310,51 @@
                         <span class="hidden-icon">🔒</span>
                         <p>Teams are hidden by the host</p>
                         <p class="hidden-hint">You'll see your team when the game starts</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Host Game Settings (only visible to host) -->
+            <div class="game-settings-container host-only" id="gameSettingsContainer" style="display: none;">
+                <!-- Team Assignment Settings Square (Left) -->
+                <div class="settings-square settings-square-left">
+                    <div class="settings-square-header">
+                        <h3 class="settings-square-title">Team Assignment</h3>
+                    </div>
+                    <div class="settings-square-content">
+                        <div class="team-mode-selector">
+                            <span class="control-label">Assignment Mode:</span>
+                            <div class="team-mode-buttons">
+                                <button type="button" class="btn btn-sm" id="manualTeamBtn">Manual</button>
+                                <button type="button" class="btn btn-sm btn-primary" id="randomTeamBtn">Random</button>
+                            </div>
+                        </div>
+                        <div class="team-visibility-toggle">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="hideTeamsToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="control-label">Hide Teams</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Location Settings Square (Right) -->
+                <div class="settings-square settings-square-right">
+                    <div class="settings-square-header">
+                        <h3 class="settings-square-title">Location Settings</h3>
+                    </div>
+                    <div class="settings-square-content">
+                        <button type="button" class="btn btn-primary btn-sm settings-location-btn" id="locationsBtn">
+                            📍 Locations
+                        </button>
+                        <div class="team-visibility-toggle">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="showLocationListToggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="control-label">Show Location List to Blue Team</span>
+                        </div>
                     </div>
                 </div>
             </div>

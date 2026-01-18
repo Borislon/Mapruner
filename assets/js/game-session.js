@@ -71,7 +71,7 @@ const GameSession = (function() {
         ui.cancelJoinBtn = document.getElementById('cancelJoinBtn');
         
         // Team UI elements
-        ui.teamControls = document.getElementById('teamControls');
+        ui.teamControls = document.getElementById('gameSettingsContainer');
         ui.manualTeamBtn = document.getElementById('manualTeamBtn');
         ui.randomTeamBtn = document.getElementById('randomTeamBtn');
         ui.hideTeamsToggle = document.getElementById('hideTeamsToggle');
