@@ -349,9 +349,14 @@
                         <h3 class="settings-square-title">Location</h3>
                     </div>
                     <div class="settings-square-content">
-                        <button type="button" class="btn btn-primary btn-sm settings-location-btn" id="locationsBtn">
-                            📍 Locations
-                        </button>
+                        <div class="location-buttons-group">
+                            <button type="button" class="btn btn-primary btn-sm settings-location-btn" id="locationsBtn">
+                                📍 Locations
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-sm settings-location-btn" id="locationSetsBtn">
+                                📚 Location Sets
+                            </button>
+                        </div>
                         <div class="team-visibility-toggle">
                             <label class="toggle-switch">
                                 <input type="checkbox" id="showLocationListToggle">
@@ -492,6 +497,86 @@
         </div>
     </div>
 
+    <!-- Location Sets Modal -->
+    <div class="modal-overlay" id="locationSetsModal" aria-hidden="true">
+        <div class="modal-card location-sets-modal" role="dialog" aria-modal="true" aria-labelledby="locationSetsTitle">
+            <div class="modal-header">
+                <h2 id="locationSetsTitle">📚 Location Sets</h2>
+                <p class="modal-subtitle">Select a saved location set to use in your game</p>
+            </div>
+            
+            <div class="location-sets-controls">
+                <button type="button" class="btn btn-primary" id="addLocationSetBtn">
+                    ➕ Add Location Set
+                </button>
+            </div>
+            
+            <div class="location-sets-list" id="locationSetsList">
+                <p class="empty-state">Loading location sets...</p>
+            </div>
+            
+            <div class="location-sets-actions">
+                <button type="button" class="btn btn-secondary" id="closeLocationSetsBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Location Set Count Modal -->
+    <div class="modal-overlay" id="addLocationSetCountModal" aria-hidden="true">
+        <div class="modal-card location-count-modal" role="dialog" aria-modal="true" aria-labelledby="addLocationSetCountTitle">
+            <div class="modal-header">
+                <h2 id="addLocationSetCountTitle">📍 Create Location Set</h2>
+                <p class="modal-subtitle">Choose how many locations will be in this set (2-15)</p>
+            </div>
+            
+            <form id="addLocationSetCountForm" class="modal-form">
+                <label for="addLocationSetCountInput" class="modal-label">Number of Locations</label>
+                <div class="location-count-controls">
+                    <input type="range" id="addLocationSetCountInput" name="count" min="2" max="15" value="5" step="1">
+                    <div class="location-count-display">
+                        <span id="addLocationSetCountValue">5</span>
+                        <span class="location-count-label">locations</span>
+                    </div>
+                </div>
+                
+                <label for="locationSetNameInput" class="modal-label">Set Name</label>
+                <input type="text" id="locationSetNameInput" name="name" maxlength="64" placeholder="e.g., Downtown Tour, Parks Tour..." required>
+                
+                <div class="location-count-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelAddLocationSetCountBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="continueAddLocationSetCountBtn">Continue</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Location Set Selection Modal -->
+    <div class="modal-overlay" id="addLocationSetSelectionModal" aria-hidden="true">
+        <div class="modal-card location-selection-modal" role="dialog" aria-modal="true" aria-labelledby="addLocationSetSelectionTitle">
+            <div class="modal-header">
+                <h2 id="addLocationSetSelectionTitle">📍 Select Locations for Set</h2>
+                <p class="modal-subtitle">
+                    <span id="addLocationSetSelectionCount">0</span> of <span id="addLocationSetSelectionRequired">5</span> locations selected
+                </p>
+            </div>
+            
+            <div class="location-selection-controls">
+                <button type="button" class="btn btn-secondary" id="addLocationSetRandomBtn">🎲 Random</button>
+                <button type="button" class="btn btn-secondary" id="addLocationSetClearBtn">Clear</button>
+                <button type="button" class="btn btn-secondary" id="addLocationSetCustomBtn">Custom</button>
+            </div>
+            
+            <div class="location-selection-list" id="addLocationSetSelectionList">
+                <p class="empty-state">Loading locations...</p>
+            </div>
+            
+            <div class="location-selection-actions">
+                <button type="button" class="btn btn-secondary" id="cancelAddLocationSetSelectionBtn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="doneAddLocationSetSelectionBtn" disabled>Save Set</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Game Choice Modal (shown after login) -->
     <div class="modal-overlay" id="gameChoiceModal" aria-hidden="true">
         <div class="modal-card game-choice-modal" role="dialog" aria-modal="true" aria-labelledby="gameChoiceTitle">
@@ -549,6 +634,7 @@
     <script src="assets/js/maps.js?v=1.1"></script>
     <script src="assets/js/game-manager.js?v=1.1"></script>
     <script src="assets/js/team-manager.js?v=1.1"></script>
+    <script src="assets/js/location-sets-manager.js?v=1.1"></script>
     <script src="assets/js/game-session.js?v=1.1"></script>
     <script src="assets/js/app.js?v=1.1"></script>
 

@@ -2,6 +2,97 @@
 
 ## 2026-01-16
 
+### Feature: Location Sets Management System
+
+Added a comprehensive Location Sets feature that allows hosts to save and reuse groups of locations across multiple games. This enables players who frequently play the same locations to create preset location sets and quickly apply them to new games.
+
+#### Features
+
+1. **Location Sets Modal**
+   - Accessible via "Location Sets" button next to "Locations" button in lobby
+   - Displays list of all saved location sets with name, location count, and creation date
+   - "Use" button to apply a location set to the current game
+   - "Delete" button to remove location sets
+
+2. **Create Location Set**
+   - "Add Location Set" button opens creation flow
+   - First step: Select number of locations (2-15) and enter a name for the set
+   - Second step: Select locations from available POIs and game landmarks
+   - Supports manual selection, random selection, and custom location creation
+   - Location sets are saved to Firebase for reuse across all games
+
+3. **Use Location Set in Game**
+   - Click "Use" on any location set to automatically apply it to the current game
+   - Sets the location count and location list for the game
+   - Same functionality as manually selecting locations
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added "Location Sets" button in Location Settings square
+  - Added Location Sets modal with list display
+  - Added Add Location Set count modal (with name input)
+  - Added Add Location Set selection modal (reusing location selection UI)
+
+- **[assets/js/location-sets-manager.js](assets/js/location-sets-manager.js)** (NEW):
+  - Complete module for managing location sets in Firebase
+  - `saveLocationSet()` - Save a new location set
+  - `getAllLocationSets()` - Get all saved sets
+  - `getLocationSet()` - Get a specific set by ID
+  - `deleteLocationSet()` - Delete a location set
+  - `getAllAvailablePois()` - Get POIs for location set creation
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added location sets modal handlers and event listeners
+  - Added `showLocationSetsModal()` - Display saved location sets
+  - Added `renderLocationSetsList()` - Render list of location sets
+  - Added `handleUseLocationSet()` - Apply a set to current game
+  - Added `handleDeleteLocationSet()` - Delete a location set
+  - Added complete "Add Location Set" flow with count and selection modals
+  - Reused existing location selection logic for set creation
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.location-buttons-group` for grouping location buttons
+  - Added `.location-sets-modal` styling
+  - Added `.location-set-item` styling with hover effects
+  - Added `.location-set-info` and `.location-set-actions` styling
+  - Added dark mode support
+
+- **[firebase-security-rules.json](firebase-security-rules.json)**:
+  - Added `locationSets` collection rules
+  - Validates location set structure (name, locations, createdAt, locationCount)
+  - Validates location data within sets (id, name, lat, lng, source)
+  - Allows authenticated read/write access
+
+#### Firebase Structure
+
+Location sets are stored at `/locationSets/{setId}`:
+```json
+{
+  "name": "Downtown Tour",
+  "locations": {
+    "poi_123": {
+      "id": "poi_123",
+      "name": "City Park",
+      "address": "123 Main St",
+      "lat": 37.7749,
+      "lng": -122.4194,
+      "source": "poi"
+    }
+  },
+  "createdAt": 1704531600000,
+  "locationCount": 5
+}
+```
+
+#### How It Works
+
+1. **Create Set**: Host clicks "Location Sets" → "Add Location Set" → Enters count and name → Selects locations → Set is saved
+2. **Use Set**: Host clicks "Location Sets" → Clicks "Use" on a saved set → Set is applied to current game
+3. **Manage Sets**: Host can view all sets, see details, use them, or delete them
+
+---
+
 ### UI: Game Lobby Settings Label and Title Updates
 
 Added "Settings" header label above the game settings squares (matching the "Teams" header style) and simplified square titles from "Team Assignment" to "Team" and "Location Settings" to "Location" for a cleaner interface.

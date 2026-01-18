@@ -87,7 +87,33 @@ const GameSession = (function() {
         
         // Location controls
         ui.locationsBtn = document.getElementById('locationsBtn');
+        ui.locationSetsBtn = document.getElementById('locationSetsBtn');
         ui.showLocationListToggle = document.getElementById('showLocationListToggle');
+        
+        // Location Sets modal UI elements
+        ui.locationSetsModal = document.getElementById('locationSetsModal');
+        ui.locationSetsList = document.getElementById('locationSetsList');
+        ui.addLocationSetBtn = document.getElementById('addLocationSetBtn');
+        ui.closeLocationSetsBtn = document.getElementById('closeLocationSetsBtn');
+        
+        // Add Location Set modals
+        ui.addLocationSetCountModal = document.getElementById('addLocationSetCountModal');
+        ui.addLocationSetCountInput = document.getElementById('addLocationSetCountInput');
+        ui.addLocationSetCountValue = document.getElementById('addLocationSetCountValue');
+        ui.addLocationSetCountForm = document.getElementById('addLocationSetCountForm');
+        ui.locationSetNameInput = document.getElementById('locationSetNameInput');
+        ui.cancelAddLocationSetCountBtn = document.getElementById('cancelAddLocationSetCountBtn');
+        ui.continueAddLocationSetCountBtn = document.getElementById('continueAddLocationSetCountBtn');
+        
+        ui.addLocationSetSelectionModal = document.getElementById('addLocationSetSelectionModal');
+        ui.addLocationSetSelectionList = document.getElementById('addLocationSetSelectionList');
+        ui.addLocationSetSelectionCount = document.getElementById('addLocationSetSelectionCount');
+        ui.addLocationSetSelectionRequired = document.getElementById('addLocationSetSelectionRequired');
+        ui.addLocationSetRandomBtn = document.getElementById('addLocationSetRandomBtn');
+        ui.addLocationSetClearBtn = document.getElementById('addLocationSetClearBtn');
+        ui.addLocationSetCustomBtn = document.getElementById('addLocationSetCustomBtn');
+        ui.cancelAddLocationSetSelectionBtn = document.getElementById('cancelAddLocationSetSelectionBtn');
+        ui.doneAddLocationSetSelectionBtn = document.getElementById('doneAddLocationSetSelectionBtn');
         
         // Location modal UI elements
         ui.locationCountModal = document.getElementById('locationCountModal');
@@ -174,8 +200,64 @@ const GameSession = (function() {
             ui.locationsBtn.addEventListener('click', showLocationCountModal);
         }
         
+        if (ui.locationSetsBtn) {
+            ui.locationSetsBtn.addEventListener('click', showLocationSetsModal);
+        }
+        
         if (ui.showLocationListToggle) {
             ui.showLocationListToggle.addEventListener('change', handleShowLocationListToggle);
+        }
+        
+        // Location Sets modal events
+        if (ui.addLocationSetBtn) {
+            ui.addLocationSetBtn.addEventListener('click', showAddLocationSetCountModal);
+        }
+        
+        if (ui.closeLocationSetsBtn) {
+            ui.closeLocationSetsBtn.addEventListener('click', hideLocationSetsModal);
+        }
+        
+        // Add Location Set count modal events
+        if (ui.addLocationSetCountInput) {
+            ui.addLocationSetCountInput.addEventListener('input', (e) => {
+                if (ui.addLocationSetCountValue) {
+                    ui.addLocationSetCountValue.textContent = e.target.value;
+                }
+            });
+        }
+        
+        if (ui.addLocationSetCountForm) {
+            ui.addLocationSetCountForm.addEventListener('submit', handleAddLocationSetCountSubmit);
+        }
+        
+        if (ui.cancelAddLocationSetCountBtn) {
+            ui.cancelAddLocationSetCountBtn.addEventListener('click', hideAddLocationSetCountModal);
+        }
+        
+        // Add Location Set selection modal events
+        if (ui.addLocationSetRandomBtn) {
+            ui.addLocationSetRandomBtn.addEventListener('click', handleAddLocationSetRandom);
+        }
+        
+        if (ui.addLocationSetClearBtn) {
+            ui.addLocationSetClearBtn.addEventListener('click', handleAddLocationSetClear);
+        }
+        
+        if (ui.addLocationSetCustomBtn) {
+            ui.addLocationSetCustomBtn.addEventListener('click', () => {
+                if (ui.customLocationModal) {
+                    ui.customLocationModal.classList.add('active');
+                    ui.customLocationModal.setAttribute('aria-hidden', 'false');
+                }
+            });
+        }
+        
+        if (ui.cancelAddLocationSetSelectionBtn) {
+            ui.cancelAddLocationSetSelectionBtn.addEventListener('click', hideAddLocationSetSelectionModal);
+        }
+        
+        if (ui.doneAddLocationSetSelectionBtn) {
+            ui.doneAddLocationSetSelectionBtn.addEventListener('click', handleAddLocationSetDone);
         }
         
         // Setup drag and drop for team columns
@@ -1264,6 +1346,13 @@ const GameSession = (function() {
         availableLocations: []
     };
     
+    let addLocationSetState = {
+        name: '',
+        requiredCount: 0,
+        selectedIds: new Set(),
+        availableLocations: []
+    };
+    
     /**
      * Show location count selection modal
      */
@@ -1768,7 +1857,12 @@ const GameSession = (function() {
     async function handleCustomLocationSubmit(event) {
         event.preventDefault();
         
-        if (!state.isHost || !state.currentRoom) return;
+        // Check if we're in location set creation mode (doesn't require current room)
+        const isLocationSetMode = ui.addLocationSetSelectionModal && 
+            ui.addLocationSetSelectionModal.classList.contains('active');
+        
+        // For regular location selection, require host and current room
+        if (!isLocationSetMode && (!state.isHost || !state.currentRoom)) return;
         
         const nameInput = document.getElementById('customLocationName');
         const latInput = document.getElementById('customLocationLat');
@@ -1794,15 +1888,29 @@ const GameSession = (function() {
                 id: `custom_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
             };
             
-            // Add to available locations
-            locationSelectionState.availableLocations.push(customLocation);
+            // Check if we're in location set creation mode
+            const isLocationSetMode = ui.addLocationSetSelectionModal && 
+                ui.addLocationSetSelectionModal.classList.contains('active');
             
-            // Re-render location selection list
-            renderLocationSelectionList();
+            if (isLocationSetMode) {
+                // Add to location set available locations
+                addLocationSetState.availableLocations.push(customLocation);
+                renderAddLocationSetSelectionList();
+            } else {
+                // Add to regular location selection available locations
+                locationSelectionState.availableLocations.push(customLocation);
+                renderLocationSelectionList();
+            }
             
             // Reset form
             if (ui.customLocationForm) {
                 ui.customLocationForm.reset();
+            }
+            
+            // Hide custom location modal
+            if (ui.customLocationModal) {
+                ui.customLocationModal.classList.remove('active');
+                ui.customLocationModal.setAttribute('aria-hidden', 'true');
             }
             
             // Show success message
@@ -1810,6 +1918,424 @@ const GameSession = (function() {
             
         } catch (error) {
             showError('Failed to add custom location: ' + error.message);
+        }
+    }
+    
+    // ==================== LOCATION SETS ====================
+    
+    /**
+     * Show location sets modal
+     */
+    async function showLocationSetsModal() {
+        if (!state.isHost) return;
+        
+        try {
+            const locationSets = await window.LocationSetsManager.getAllLocationSets();
+            renderLocationSetsList(locationSets);
+            
+            if (ui.locationSetsModal) {
+                ui.locationSetsModal.classList.add('active');
+                ui.locationSetsModal.setAttribute('aria-hidden', 'false');
+            }
+        } catch (error) {
+            showError('Failed to load location sets: ' + error.message);
+        }
+    }
+    
+    /**
+     * Hide location sets modal
+     */
+    function hideLocationSetsModal() {
+        if (ui.locationSetsModal) {
+            ui.locationSetsModal.classList.remove('active');
+            ui.locationSetsModal.setAttribute('aria-hidden', 'true');
+        }
+    }
+    
+    /**
+     * Render location sets list
+     */
+    function renderLocationSetsList(locationSets) {
+        if (!ui.locationSetsList) return;
+        
+        if (!locationSets || Object.keys(locationSets).length === 0) {
+            ui.locationSetsList.innerHTML = '<p class="empty-state">No location sets saved. Click "Add Location Set" to create one.</p>';
+            return;
+        }
+        
+        const fragment = document.createDocumentFragment();
+        
+        Object.entries(locationSets).forEach(([setId, setData]) => {
+            const setItem = document.createElement('div');
+            setItem.className = 'location-set-item';
+            setItem.dataset.setId = setId;
+            
+            const locationCount = setData.locations ? Object.keys(setData.locations).length : 0;
+            
+            setItem.innerHTML = `
+                <div class="location-set-info">
+                    <div class="location-set-name">${escapeHtml(setData.name || 'Unnamed Set')}</div>
+                    <div class="location-set-details">${locationCount} location${locationCount !== 1 ? 's' : ''} • Created ${setData.createdAt ? new Date(setData.createdAt).toLocaleDateString() : 'Unknown'}</div>
+                </div>
+                <div class="location-set-actions">
+                    <button type="button" class="btn btn-primary btn-sm use-set-btn" data-set-id="${escapeHtml(setId)}">Use</button>
+                    <button type="button" class="btn btn-danger btn-sm delete-set-btn" data-set-id="${escapeHtml(setId)}">Delete</button>
+                </div>
+            `;
+            
+            // Add event listeners
+            const useBtn = setItem.querySelector('.use-set-btn');
+            const deleteBtn = setItem.querySelector('.delete-set-btn');
+            
+            if (useBtn) {
+                useBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleUseLocationSet(setId);
+                });
+            }
+            
+            if (deleteBtn) {
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleDeleteLocationSet(setId);
+                });
+            }
+            
+            fragment.appendChild(setItem);
+        });
+        
+        ui.locationSetsList.innerHTML = '';
+        ui.locationSetsList.appendChild(fragment);
+    }
+    
+    /**
+     * Use a location set in the current game
+     */
+    async function handleUseLocationSet(setId) {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        try {
+            const locationSet = await window.LocationSetsManager.getLocationSet(setId);
+            if (!locationSet || !locationSet.locations) {
+                showError('Location set not found or empty');
+                return;
+            }
+            
+            const locationIds = Object.keys(locationSet.locations);
+            if (locationIds.length === 0) {
+                showError('Location set is empty');
+                return;
+            }
+            
+            // Set the location count and location list for the game
+            await window.GameManager.setLocationListCount(state.currentRoom, locationIds.length);
+            await window.GameManager.setLocationList(state.currentRoom, locationIds);
+            
+            hideLocationSetsModal();
+            showError('Location set applied successfully!', 'success');
+            
+        } catch (error) {
+            showError('Failed to use location set: ' + error.message);
+        }
+    }
+    
+    /**
+     * Delete a location set
+     */
+    async function handleDeleteLocationSet(setId) {
+        if (!confirm('Are you sure you want to delete this location set? This action cannot be undone.')) {
+            return;
+        }
+        
+        try {
+            await window.LocationSetsManager.deleteLocationSet(setId);
+            
+            // Reload the list
+            const locationSets = await window.LocationSetsManager.getAllLocationSets();
+            renderLocationSetsList(locationSets);
+            
+            showError('Location set deleted', 'success');
+        } catch (error) {
+            showError('Failed to delete location set: ' + error.message);
+        }
+    }
+    
+    /**
+     * Show add location set count modal
+     */
+    function showAddLocationSetCountModal() {
+        if (ui.addLocationSetCountModal) {
+            ui.addLocationSetCountModal.classList.add('active');
+            ui.addLocationSetCountModal.setAttribute('aria-hidden', 'false');
+            
+            // Reset form
+            if (ui.addLocationSetCountInput) {
+                ui.addLocationSetCountInput.value = 5;
+                if (ui.addLocationSetCountValue) {
+                    ui.addLocationSetCountValue.textContent = '5';
+                }
+            }
+            if (ui.locationSetNameInput) {
+                ui.locationSetNameInput.value = '';
+            }
+        }
+    }
+    
+    /**
+     * Hide add location set count modal
+     */
+    function hideAddLocationSetCountModal() {
+        if (ui.addLocationSetCountModal) {
+            ui.addLocationSetCountModal.classList.remove('active');
+            ui.addLocationSetCountModal.setAttribute('aria-hidden', 'true');
+        }
+    }
+    
+    /**
+     * Handle add location set count form submission
+     */
+    async function handleAddLocationSetCountSubmit(event) {
+        event.preventDefault();
+        
+        const count = parseInt(ui.addLocationSetCountInput?.value || 5);
+        const name = (ui.locationSetNameInput?.value || '').trim();
+        
+        if (count < 2 || count > 15) {
+            showError('Location count must be between 2 and 15');
+            return;
+        }
+        
+        if (!name) {
+            showError('Please enter a name for the location set');
+            return;
+        }
+        
+        addLocationSetState.name = name;
+        addLocationSetState.requiredCount = count;
+        addLocationSetState.selectedIds.clear();
+        
+        try {
+            hideAddLocationSetCountModal();
+            await showAddLocationSetSelectionModal(count);
+        } catch (error) {
+            showError('Failed to start location selection: ' + error.message);
+        }
+    }
+    
+    /**
+     * Show add location set selection modal
+     */
+    async function showAddLocationSetSelectionModal(requiredCount) {
+        addLocationSetState.requiredCount = requiredCount;
+        addLocationSetState.selectedIds.clear();
+        
+        // Update required count display
+        if (ui.addLocationSetSelectionRequired) {
+            ui.addLocationSetSelectionRequired.textContent = requiredCount;
+        }
+        updateAddLocationSetSelectionCount();
+        
+        // Load available locations from current game or all POIs
+        try {
+            if (state.currentRoom) {
+                addLocationSetState.availableLocations = await window.GameManager.getAllAvailableLocations(state.currentRoom);
+            } else {
+                // If no game, load from POIs only
+                addLocationSetState.availableLocations = await window.LocationSetsManager.getAllAvailablePois();
+            }
+            renderAddLocationSetSelectionList();
+        } catch (error) {
+            showError('Failed to load locations: ' + error.message);
+            return;
+        }
+        
+        if (ui.addLocationSetSelectionModal) {
+            ui.addLocationSetSelectionModal.classList.add('active');
+            ui.addLocationSetSelectionModal.setAttribute('aria-hidden', 'false');
+        }
+    }
+    
+    /**
+     * Hide add location set selection modal
+     */
+    function hideAddLocationSetSelectionModal() {
+        if (ui.addLocationSetSelectionModal) {
+            ui.addLocationSetSelectionModal.classList.remove('active');
+            ui.addLocationSetSelectionModal.setAttribute('aria-hidden', 'true');
+        }
+        addLocationSetState.selectedIds.clear();
+        addLocationSetState.availableLocations = [];
+    }
+    
+    /**
+     * Render add location set selection list
+     */
+    function renderAddLocationSetSelectionList() {
+        if (!ui.addLocationSetSelectionList) return;
+        
+        if (addLocationSetState.availableLocations.length === 0) {
+            ui.addLocationSetSelectionList.innerHTML = '<p class="empty-state">No locations available. Add POIs first.</p>';
+            return;
+        }
+        
+        const fragment = document.createDocumentFragment();
+        
+        addLocationSetState.availableLocations.forEach(location => {
+            const isSelected = addLocationSetState.selectedIds.has(location.id);
+            
+            const locationItem = document.createElement('div');
+            locationItem.className = `location-item ${isSelected ? 'selected' : ''}`;
+            locationItem.dataset.locationId = location.id;
+            
+            locationItem.innerHTML = `
+                <input type="checkbox" ${isSelected ? 'checked' : ''} data-location-id="${escapeHtml(location.id)}">
+                <div class="location-item-info">
+                    <div class="location-item-name">${escapeHtml(location.name)}</div>
+                    <div class="location-item-details">
+                        ${location.address ? `<span>${escapeHtml(location.address)}</span>` : ''}
+                        <span class="location-item-source">${location.source === 'poi' ? 'POI' : 'Landmark'}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Add click handler
+            const checkbox = locationItem.querySelector('input[type="checkbox"]');
+            checkbox.addEventListener('change', () => handleAddLocationSetToggle(location.id));
+            locationItem.addEventListener('click', (e) => {
+                if (e.target !== checkbox) {
+                    checkbox.checked = !checkbox.checked;
+                    handleAddLocationSetToggle(location.id);
+                }
+            });
+            
+            fragment.appendChild(locationItem);
+        });
+        
+        ui.addLocationSetSelectionList.innerHTML = '';
+        ui.addLocationSetSelectionList.appendChild(fragment);
+    }
+    
+    /**
+     * Handle add location set toggle
+     */
+    function handleAddLocationSetToggle(locationId) {
+        if (addLocationSetState.selectedIds.has(locationId)) {
+            addLocationSetState.selectedIds.delete(locationId);
+        } else {
+            // Check if we've reached the required count
+            if (addLocationSetState.selectedIds.size >= addLocationSetState.requiredCount) {
+                showError(`You can only select ${addLocationSetState.requiredCount} locations`);
+                renderAddLocationSetSelectionList();
+                return;
+            }
+            addLocationSetState.selectedIds.add(locationId);
+        }
+        
+        updateAddLocationSetSelectionCount();
+        renderAddLocationSetSelectionList();
+    }
+    
+    /**
+     * Update add location set selection count display
+     */
+    function updateAddLocationSetSelectionCount() {
+        const selectedCount = addLocationSetState.selectedIds.size;
+        const requiredCount = addLocationSetState.requiredCount;
+        
+        if (ui.addLocationSetSelectionCount) {
+            ui.addLocationSetSelectionCount.textContent = selectedCount;
+        }
+        
+        if (ui.doneAddLocationSetSelectionBtn) {
+            ui.doneAddLocationSetSelectionBtn.disabled = selectedCount !== requiredCount;
+        }
+    }
+    
+    /**
+     * Handle add location set random selection
+     */
+    function handleAddLocationSetRandom() {
+        const available = addLocationSetState.availableLocations;
+        const required = addLocationSetState.requiredCount;
+        
+        if (available.length < required) {
+            showError(`Not enough locations available. Need ${required}, but only ${available.length} available.`);
+            return;
+        }
+        
+        // Shuffle and select
+        const shuffled = [...available].sort(() => Math.random() - 0.5);
+        addLocationSetState.selectedIds.clear();
+        
+        for (let i = 0; i < required; i++) {
+            addLocationSetState.selectedIds.add(shuffled[i].id);
+        }
+        
+        updateAddLocationSetSelectionCount();
+        renderAddLocationSetSelectionList();
+    }
+    
+    /**
+     * Handle add location set clear
+     */
+    function handleAddLocationSetClear() {
+        addLocationSetState.selectedIds.clear();
+        updateAddLocationSetSelectionCount();
+        renderAddLocationSetSelectionList();
+    }
+    
+    /**
+     * Handle add location set done
+     */
+    async function handleAddLocationSetDone() {
+        const selectedIds = Array.from(addLocationSetState.selectedIds);
+        
+        if (selectedIds.length !== addLocationSetState.requiredCount) {
+            showError(`Please select exactly ${addLocationSetState.requiredCount} locations`);
+            return;
+        }
+        
+        if (!addLocationSetState.name) {
+            showError('Location set name is required');
+            return;
+        }
+        
+        try {
+            if (ui.doneAddLocationSetSelectionBtn) {
+                ui.doneAddLocationSetSelectionBtn.disabled = true;
+                ui.doneAddLocationSetSelectionBtn.textContent = 'Saving...';
+            }
+            
+            // Get location data for selected IDs
+            const locationData = {};
+            addLocationSetState.availableLocations.forEach(location => {
+                if (addLocationSetState.selectedIds.has(location.id)) {
+                    locationData[location.id] = {
+                        id: location.id,
+                        name: location.name,
+                        address: location.address || null,
+                        lat: location.lat,
+                        lng: location.lng,
+                        source: location.source || 'poi'
+                    };
+                }
+            });
+            
+            await window.LocationSetsManager.saveLocationSet(addLocationSetState.name, locationData);
+            
+            hideAddLocationSetSelectionModal();
+            hideLocationSetsModal();
+            
+            // Reload and show location sets modal
+            await showLocationSetsModal();
+            showError('Location set saved successfully!', 'success');
+            
+        } catch (error) {
+            showError('Failed to save location set: ' + error.message);
+            if (ui.doneAddLocationSetSelectionBtn) {
+                ui.doneAddLocationSetSelectionBtn.disabled = false;
+                ui.doneAddLocationSetSelectionBtn.textContent = 'Save Set';
+            }
         }
     }
     

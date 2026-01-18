@@ -2240,12 +2240,97 @@ body {
     justify-content: flex-start;
 }
 
+.location-buttons-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
 .settings-location-btn {
     width: 100%;
 }
 
 .settings-square-right .team-visibility-toggle {
     margin-top: 0;
+}
+
+/* Location Sets Modal */
+.location-sets-modal {
+    max-width: 50%;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+}
+
+.location-sets-controls {
+    padding: 0 1rem;
+    margin-bottom: 1rem;
+}
+
+.location-sets-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 1rem;
+    max-height: 400px;
+    margin-bottom: 1rem;
+}
+
+.location-set-item {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.location-set-item:hover {
+    background: var(--bg-secondary);
+    border-color: var(--primary-color);
+}
+
+.location-set-info {
+    flex: 1;
+}
+
+.location-set-name {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.location-set-details {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.location-set-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.location-set-actions .btn {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+}
+
+.location-sets-actions {
+    padding: 0 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+[data-theme="dark"] .location-set-item {
+    background: var(--bg-tertiary);
+}
+
+[data-theme="dark"] .location-set-item:hover {
+    background: var(--bg-secondary);
 }
 
 /* Teams Section */
