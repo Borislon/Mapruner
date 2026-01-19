@@ -2,208 +2,27 @@
   "rules": {
     "users": {
       ".read": "auth != null",
-      "$username": {
-        ".read": "auth != null",
-        ".write": "auth != null",
-        ".validate": "newData.hasChildren(['password', 'createdAt'])",
-        "password": { ".validate": "newData.isString() && newData.val().length >= 6" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "isAdmin": { ".validate": "newData.isBoolean()" },
-        "avatar": { ".validate": "newData.isString()" }
-      }
+      ".write": "auth != null"
     },
     "locations": {
-      "$visitorId": {
-        ".read": "auth != null",
-        ".write": "auth != null",
-        ".validate": "newData.hasChildren(['lat', 'lng', 'timestamp']) && newData.child('lat').isNumber() && newData.child('lng').isNumber() && newData.child('timestamp').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90 && newData.child('lng').val() >= -180 && newData.child('lng').val() <= 180",
-        "lat": {
-          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
-        },
-        "lng": {
-          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
-        },
-        "timestamp": {
-          ".validate": "newData.isNumber() && newData.val() > 0"
-        },
-        "username": {
-          ".validate": "newData.isString() && newData.val().length <= 24"
-        },
-        "avatar": {
-          ".validate": "newData.isString()"
-        },
-        "ready": {
-          ".validate": "newData.isBoolean()"
-        },
-        "readyUpdatedAt": {
-          ".validate": "newData.isNumber()"
-        },
-        "$other": {
-          ".validate": false
-        }
-      },
       ".read": "auth != null",
-      ".write": false
+      ".write": "auth != null"
     },
     "sessionPois": {
       ".read": "auth != null",
-      ".write": "auth != null",
-      "$poiId": {
-        ".validate": "newData.hasChildren(['id', 'name', 'lat', 'lng', 'creatorId'])",
-        "id": { ".validate": "newData.isString()" },
-        "name": { ".validate": "newData.isString() && newData.val().length > 0" },
-        "lat": { ".validate": "newData.isNumber()" },
-        "lng": { ".validate": "newData.isNumber()" },
-        "creatorId": { ".validate": "newData.isString()" }
-      }
+      ".write": "auth != null"
     },
     "gameRooms": {
       ".read": "auth != null",
-      ".write": "auth != null",
-      "$roomCode": {
-        ".validate": "newData.hasChildren(['code', 'hostId', 'createdAt', 'players'])",
-        "code": { ".validate": "newData.isString() && newData.val().length == 6" },
-        "hostId": { ".validate": "newData.isString()" },
-        "hostName": { ".validate": "newData.isString()" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "expiresAt": { ".validate": "newData.isNumber()" },
-        "players": {
-          "$username": {
-            ".validate": "newData.hasChildren(['username', 'joinedAt'])",
-            "username": { ".validate": "newData.isString()" },
-            "avatar": { ".validate": "newData.isString()" },
-            "isHost": { ".validate": "newData.isBoolean()" },
-            "isReady": { ".validate": "newData.isBoolean()" },
-            "joinedAt": { ".validate": "newData.isNumber()" },
-            "readyUpdatedAt": { ".validate": "newData.isNumber()" }
-          }
-        }
-      }
+      ".write": "auth != null"
     },
     "games": {
       ".read": "auth != null",
-      ".write": "auth != null",
-      "$gameId": {
-        ".validate": "newData.hasChildren(['hostId', 'status', 'createdAt'])",
-        "hostId": { ".validate": "newData.isString()" },
-        "hostUid": { ".validate": "newData.isString()" },
-        "name": { ".validate": "newData.isString()" },
-        "status": { ".validate": "newData.isString() && (newData.val() == 'lobby' || newData.val() == 'in_progress' || newData.val() == 'finished')" },
-        "createdAt": { ".validate": "newData.isNumber()" },
-        "startedAt": { ".validate": "newData.isNumber() || newData.val() == null" },
-        "endedAt": { ".validate": "newData.isNumber() || newData.val() == null" },
-        "winner": { ".validate": "newData.isString() || newData.val() == null" },
-        "settings": {
-          ".validate": "newData.hasChildren(['minPlayers', 'maxPlayers'])",
-          "timeLimit": { ".validate": "newData.isBoolean()" },
-          "timeDuration": { ".validate": "newData.isNumber()" },
-          "teamAssignment": { ".validate": "newData.isString()" },
-          "hiderLandmarkMode": { ".validate": "newData.isString()" },
-          "seekerVisibleLandmarks": { ".validate": "newData.isNumber()" },
-          "jokersEnabled": { ".validate": "newData.isBoolean()" },
-          "interTeamChat": { ".validate": "newData.isBoolean()" },
-          "teamsHidden": { ".validate": "newData.isBoolean()" },
-          "gameMode": { ".validate": "newData.isString() && (newData.val() == 'landmarks' || newData.val() == 'locationList')" },
-          "locationListSettings": {
-            ".validate": "newData.hasChildren(['count', 'visibleInLobby', 'selectedLocationIds'])",
-            "count": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 15" },
-            "visibleInLobby": { ".validate": "newData.isBoolean()" },
-            "selectedLocationIds": { ".validate": "true" }
-          },
-          "minPlayers": { ".validate": "newData.isNumber() && newData.val() >= 1" },
-          "maxPlayers": { ".validate": "newData.isNumber() && newData.val() >= 1" }
-        },
-        "players": {
-          "$username": {
-            ".validate": "newData.hasChildren(['username', 'joinedAt'])",
-            "username": { ".validate": "newData.isString()" },
-            "odeid": { ".validate": "newData.isString()" },
-            "team": { ".validate": "newData.isString() || newData.val() == null" },
-            "ready": { ".validate": "newData.isBoolean()" },
-            "joinedAt": { ".validate": "newData.isNumber()" },
-            "isEliminated": { ".validate": "newData.isBoolean()" },
-            "eliminatedBy": { ".validate": "newData.isString() || newData.val() == null" },
-            "eliminatedAt": { ".validate": "newData.isNumber() || newData.val() == null" },
-            "points": { ".validate": "newData.isNumber()" },
-            "visitedLandmarks": { ".validate": "true" },
-            "visitedLocations": { ".validate": "true" },
-            "jokersUsed": { ".validate": "newData.isNumber()" }
-          }
-        },
-        "landmarks": {
-          "$landmarkId": {
-            ".validate": "newData.hasChildren(['id', 'name', 'lat', 'lng'])",
-            "id": { ".validate": "newData.isString()" },
-            "name": { ".validate": "newData.isString()" },
-            "lat": { ".validate": "newData.isNumber()" },
-            "lng": { ".validate": "newData.isNumber()" },
-            "address": { ".validate": "newData.isString()" },
-            "description": { ".validate": "newData.isString()" },
-            "assignedTo": { ".validate": "newData.isString()" },
-            "visitedBy": { ".validate": "true" },
-            "visibleToSeekers": { ".validate": "newData.isBoolean()" },
-            "order": { ".validate": "newData.isNumber()" }
-          }
-        },
-        "locationList": {
-          "$locationId": {
-            ".validate": "newData.hasChildren(['id', 'name', 'lat', 'lng'])",
-            "id": { ".validate": "newData.isString()" },
-            "name": { ".validate": "newData.isString()" },
-            "lat": { ".validate": "newData.isNumber()" },
-            "lng": { ".validate": "newData.isNumber()" },
-            "address": { ".validate": "newData.isString()" },
-            "description": { ".validate": "newData.isString()" },
-            "source": { ".validate": "newData.isString() && (newData.val() == 'poi' || newData.val() == 'landmark')" },
-            "visitedBy": { ".validate": "true" }
-          }
-        },
-        "chat": {
-          "$messageId": {
-            ".validate": "newData.hasChildren(['senderId', 'message', 'timestamp'])",
-            "senderId": { ".validate": "newData.isString()" },
-            "senderName": { ".validate": "newData.isString()" },
-            "team": { ".validate": "newData.isString()" },
-            "message": { ".validate": "newData.isString()" },
-            "timestamp": { ".validate": "newData.isNumber()" },
-            "type": { ".validate": "newData.isString()" }
-          }
-        },
-        "events": {
-          "$eventId": {
-            ".validate": "newData.hasChildren(['type', 'timestamp'])",
-            "type": { ".validate": "newData.isString()" },
-            "timestamp": { ".validate": "newData.isNumber()" },
-            "data": { ".validate": "true" }
-          }
-        }
-      }
+      ".write": "auth != null"
     },
     "locationSets": {
       ".read": "auth != null",
-      ".write": "auth != null",
-      "$setId": {
-        ".read": "auth != null",
-        ".write": "auth != null",
-        ".validate": "newData.hasChildren(['name', 'locations', 'createdAt', 'locationCount'])",
-        "name": { 
-          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64" 
-        },
-        "locations": { 
-          ".validate": "newData.hasChildren()" 
-        },
-        "$locationId": {
-          ".validate": "newData.hasChildren(['id', 'name', 'lat', 'lng', 'source'])",
-          "id": { ".validate": "newData.isString()" },
-          "name": { ".validate": "newData.isString() && newData.val().length > 0" },
-          "address": { ".validate": "newData.isString() || newData.val() == null" },
-          "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
-          "lng": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
-          "source": { ".validate": "newData.isString() && (newData.val() == 'poi' || newData.val() == 'landmark' || newData.val() == 'custom')" }
-        },
-        "createdAt": { ".validate": "newData.isNumber() && newData.val() > 0" },
-        "locationCount": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 15" }
-      }
+      ".write": "auth != null"
     }
   }
 }
