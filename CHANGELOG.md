@@ -2,6 +2,40 @@
 
 ## 2026-01-19
 
+### Fix: Duplicate Player Icons on Map
+
+Fixed a critical bug where players appeared as two separate icons when joining a game. The user's location was being rendered both by:
+1. `updateCurrentUserMarker()` (blue border - correct, intended marker)
+2. `updateUserMarker()` (green border - duplicate, unintended marker)
+
+#### Root Cause
+
+The Firebase database listener (`listenToAllUsers`) was storing the current user's own location data in `AppState.otherUsers` and creating a duplicate marker. While `shouldShowPlayerMarker()` had a check to exclude the current user (`odeid === AppState.currentUserId`), the data was still being stored in the `otherUsers` Map.
+
+#### Fixes Applied
+
+1. **Early-exit filter in database listeners** (`app.js` lines 777-779, 800-802, 828-830):
+   - Added `if (visitorId === AppState.currentUserId) return;` at the entry point of `onUserAdded`, `onUserChanged`, and `onUserRemoved` callbacks
+   - Prevents own user data from ever being processed or stored
+
+2. **Safeguard in `refreshPlayerMarkers()`** (`app.js` lines 765-769):
+   - Added explicit skip for current user's UID when iterating through `otherUsers`
+   - Cleans up any stale marker if the current user somehow got into the map
+
+3. **Cleanup on game state changes** (`app.js` lines 735-738, 756-759):
+   - Added cleanup step in `updateGameVisibilityState()` and `clearGameVisibilityState()` 
+   - Removes current user from `otherUsers` Map if present
+   - Removes any duplicate marker via `window.Maps.removeUserMarker()`
+
+#### Files Changed
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added early-exit checks in `setupDatabaseListeners()` for all three callbacks
+  - Added safeguard in `refreshPlayerMarkers()` 
+  - Added cleanup in `updateGameVisibilityState()` and `clearGameVisibilityState()`
+
+---
+
 ### Fix: Removed Debug Logging Statements
 
 Removed all leftover debug logging code that was causing continuous `ERR_CONNECTION_REFUSED` errors in the console. These were `fetch` calls to a local debug server (`http://127.0.0.1:7242`) that was not running.

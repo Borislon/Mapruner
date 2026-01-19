@@ -727,6 +727,12 @@ function updateGameVisibilityState(gameId, gameData) {
         visibility.myTeam = null;
     }
     
+    // Clean up: Remove current user from otherUsers if present (prevents duplicate markers)
+    if (AppState.currentUserId && AppState.otherUsers.has(AppState.currentUserId)) {
+        AppState.otherUsers.delete(AppState.currentUserId);
+        window.Maps?.removeUserMarker(AppState.currentUserId);
+    }
+    
     // Refresh markers with new visibility
     refreshPlayerMarkers();
 }
@@ -743,6 +749,12 @@ function clearGameVisibilityState() {
     visibility.myTeam = null;
     visibility.gamePlayers.clear();
     
+    // Clean up: Remove current user from otherUsers if present (prevents duplicate markers)
+    if (AppState.currentUserId && AppState.otherUsers.has(AppState.currentUserId)) {
+        AppState.otherUsers.delete(AppState.currentUserId);
+        window.Maps?.removeUserMarker(AppState.currentUserId);
+    }
+    
     // Refresh markers with new visibility
     refreshPlayerMarkers();
 }
@@ -756,6 +768,13 @@ function refreshPlayerMarkers() {
     
     // Go through all known users and update their visibility
     AppState.otherUsers.forEach((userData, odeid) => {
+        // Skip own user - own marker is handled separately by updateCurrentUserMarker
+        if (odeid === AppState.currentUserId) {
+            // Clean up if somehow in otherUsers map
+            window.Maps.removeUserMarker(odeid);
+            return;
+        }
+        
         if (shouldShowPlayerMarker(odeid, userData)) {
             // Show marker
             updateUserMarker(odeid, userData.lat, userData.lng);
@@ -775,6 +794,11 @@ async function setupDatabaseListeners() {
         await window.Database.listenToAllUsers(
             // onUserAdded
             (visitorId, data) => {
+                // Skip own user data - own marker is handled by updateCurrentUserMarker
+                if (visitorId === AppState.currentUserId) {
+                    return;
+                }
+                
                 if (data) {
                     const userData = {
                         lat: data.lat,
@@ -796,6 +820,11 @@ async function setupDatabaseListeners() {
             },
             // onUserChanged
             (visitorId, data) => {
+                // Skip own user data - own marker is handled by updateCurrentUserMarker
+                if (visitorId === AppState.currentUserId) {
+                    return;
+                }
+                
                 if (data) {
                     const userData = {
                         lat: data.lat,
@@ -820,6 +849,11 @@ async function setupDatabaseListeners() {
             },
             // onUserRemoved
             (visitorId) => {
+                // Skip own user data
+                if (visitorId === AppState.currentUserId) {
+                    return;
+                }
+                
                 AppState.otherUsers.delete(visitorId);
                 AppState.distances.delete(visitorId);
                 window.Maps.removeUserMarker(visitorId);
