@@ -2242,7 +2242,7 @@ body {
 
 .location-buttons-group {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     gap: 0.5rem;
     width: 100%;
 }
