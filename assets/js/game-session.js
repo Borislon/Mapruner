@@ -320,8 +320,8 @@ const GameSession = (function() {
             return;
         }
 
-        // Get Firebase UID
-        const firebaseUid = window.AppState?.firebaseUid || currentUser.odeid || 'anonymous';
+        // Get Firebase UID - use currentUserId which is the actual anonymous auth UID
+        const firebaseUid = window.AppState?.currentUserId || 'anonymous';
 
         try {
             // Safely disable button if it exists
@@ -423,7 +423,8 @@ const GameSession = (function() {
             return;
         }
 
-        const firebaseUid = window.AppState?.firebaseUid || currentUser.odeid || 'anonymous';
+        // Get Firebase UID - use currentUserId which is the actual anonymous auth UID
+        const firebaseUid = window.AppState?.currentUserId || 'anonymous';
 
         try {
             const submitBtn = document.getElementById('joinSubmitBtn');
