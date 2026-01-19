@@ -2245,10 +2245,16 @@ body {
     flex-direction: row;
     gap: 0.5rem;
     width: 100%;
+    align-items: stretch;
 }
 
 .location-buttons-group .settings-location-btn {
     flex: 1;
+    min-height: 38px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .settings-square-right .team-visibility-toggle {
