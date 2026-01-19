@@ -283,6 +283,10 @@ function showGameChoiceModal() {
 function hideGameChoiceModal() {
     const modal = document.getElementById('gameChoiceModal');
     if (modal) {
+        // Blur any active element inside the modal to prevent ARIA errors
+        if (modal.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
         modal.classList.remove('active');
         modal.setAttribute('aria-hidden', 'true');
     }
