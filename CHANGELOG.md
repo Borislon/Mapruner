@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-01-19
+
+### Fix: Removed Debug Logging Statements
+
+Removed all leftover debug logging code that was causing continuous `ERR_CONNECTION_REFUSED` errors in the console. These were `fetch` calls to a local debug server (`http://127.0.0.1:7242`) that was not running.
+
+- Removed 10 debug log statements from `assets/js/maps.js`
+- Removed 3 debug log statements from `assets/js/app.js`
+
 ## 2026-01-16
 
 ### Feature: Location Sets Management System
