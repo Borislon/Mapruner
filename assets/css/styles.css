@@ -2247,8 +2247,8 @@ body {
     width: 100%;
 }
 
-.settings-location-btn {
-    width: 100%;
+.location-buttons-group .settings-location-btn {
+    flex: 1;
 }
 
 .settings-square-right .team-visibility-toggle {
