@@ -39,6 +39,10 @@ async function resolveDatabaseInstance() {
     return db;
 }
 
+// Export resolveDatabaseInstance for debug panel
+window.Database = window.Database || {};
+window.Database.resolveDatabaseInstance = resolveDatabaseInstance;
+
 /**
  * Write user location to Firebase Realtime Database
  * @param {string} userId - User ID (UID from Firebase Auth)
@@ -523,6 +527,7 @@ window.Database = {
     listenToAllUsers,
     removeUserLocation,
     cleanupDatabaseListeners,
+    resolveDatabaseInstance,
     updateUserReadyStatus,
     writeSessionPoi,
     removeSessionPoi,

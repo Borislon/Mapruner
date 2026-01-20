@@ -2894,5 +2894,299 @@ window.requestPlacePredictions = requestPlacePredictions;
 window.renderPoiPredictions = renderPoiPredictions;
 window.fetchPoiDetails = fetchPoiDetails;
 
+// ==================== DEBUG PANEL ====================
+
+/**
+ * Check Firebase locations for admin username as key
+ */
+async function checkFirebaseLocationsForAdmin() {
+    if (!window.Database || !AppState.currentUser?.isAdmin) {
+        return { found: false, locations: [] };
+    }
+    
+    try {
+        const db = await window.Database.resolveDatabaseInstance?.();
+        if (!db) return { found: false, locations: [] };
+        
+        const dbModule = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js');
+        const locationsRef = dbModule.ref(db, 'locations');
+        const snapshot = await dbModule.get(locationsRef);
+        
+        const adminUsername = AppState.currentUser.username;
+        const currentUserId = AppState.currentUserId;
+        const results = {
+            found: false,
+            locations: [],
+            byUid: null,
+            byUsername: null
+        };
+        
+        if (snapshot.exists()) {
+            const locations = snapshot.val();
+            
+            // Check if location exists under currentUserId
+            if (locations[currentUserId]) {
+                results.byUid = {
+                    key: currentUserId,
+                    data: locations[currentUserId]
+                };
+            }
+            
+            // Check if location exists under username (admin-specific issue)
+            if (locations[adminUsername]) {
+                results.byUsername = {
+                    key: adminUsername,
+                    data: locations[adminUsername]
+                };
+                results.found = true;
+            }
+            
+            // Get all locations for reference
+            results.locations = Object.entries(locations).map(([key, data]) => ({
+                key,
+                username: data.username || null,
+                timestamp: data.timestamp || null
+            }));
+        }
+        
+        return results;
+    } catch (error) {
+        console.error('[DEBUG] Error checking Firebase locations:', error);
+        return { found: false, locations: [], error: error.message };
+    }
+}
+
+/**
+ * Create and show debug panel
+ */
+function createDebugPanel() {
+    // Remove existing panel if any
+    const existing = document.getElementById('debugPanel');
+    if (existing) {
+        existing.remove();
+    }
+    
+    const panel = document.createElement('div');
+    panel.id = 'debugPanel';
+    panel.className = 'debug-panel';
+    
+    const header = document.createElement('div');
+    header.className = 'debug-panel-header';
+    header.innerHTML = `
+        <h3>🔍 Marker Debug Panel</h3>
+        <button class="debug-panel-close" id="debugPanelClose">✕</button>
+    `;
+    
+    const content = document.createElement('div');
+    content.className = 'debug-panel-content';
+    content.id = 'debugPanelContent';
+    
+    panel.appendChild(header);
+    panel.appendChild(content);
+    document.body.appendChild(panel);
+    
+    // Close button
+    document.getElementById('debugPanelClose').addEventListener('click', () => {
+        panel.classList.remove('active');
+    });
+    
+    // Refresh content
+    refreshDebugPanel();
+    
+    return panel;
+}
+
+/**
+ * Refresh debug panel content
+ */
+async function refreshDebugPanel() {
+    const content = document.getElementById('debugPanelContent');
+    if (!content) return;
+    
+    const currentUser = AppState.currentUser;
+    const currentUserId = AppState.currentUserId;
+    const userMarkers = window.Maps?.getUserMarkers?.() || new Map();
+    const markerMetadata = window.Maps?.getMarkerDebugMetadata?.() || new Map();
+    const otherUsers = AppState.otherUsers || new Map();
+    const gameVisibility = AppState.gameVisibility || {};
+    
+    let html = '';
+    
+    // Current User Info
+    html += `<div class="debug-section">
+        <div class="debug-section-title">Current User</div>
+        <div class="debug-item"><strong>User ID:</strong> ${currentUserId || 'N/A'}</div>
+        <div class="debug-item"><strong>Username:</strong> ${currentUser?.username || 'N/A'}</div>
+        <div class="debug-item"><strong>Is Admin:</strong> ${currentUser?.isAdmin ? 'Yes' : 'No'}</div>
+    </div>`;
+    
+    // Active Markers
+    html += `<div class="debug-section">
+        <div class="debug-section-title">Active Markers (${userMarkers.size})</div>`;
+    
+    if (userMarkers.size === 0) {
+        html += `<div class="debug-item">No markers</div>`;
+    } else {
+        for (const [userId, marker] of userMarkers.entries()) {
+            const meta = markerMetadata.get(userId);
+            html += `<div class="debug-item">
+                <strong>${userId.substring(0, 12)}...</strong><br>
+                Username: ${meta?.username || 'N/A'}<br>
+                Type: ${meta?.markerType || 'unknown'}<br>
+                ${meta?.isAdmin ? '<span class="debug-warning">⚠️ Admin</span>' : ''}
+            </div>`;
+        }
+    }
+    html += `</div>`;
+    
+    // Other Users
+    html += `<div class="debug-section">
+        <div class="debug-section-title">Other Users (${otherUsers.size})</div>`;
+    
+    if (otherUsers.size === 0) {
+        html += `<div class="debug-item">No other users</div>`;
+    } else {
+        for (const [userId, userData] of otherUsers.entries()) {
+            html += `<div class="debug-item">
+                <strong>${userId.substring(0, 12)}...</strong><br>
+                Username: ${userData.username || 'N/A'}<br>
+                Ready: ${userData.ready ? 'Yes' : 'No'}
+            </div>`;
+        }
+    }
+    html += `</div>`;
+    
+    // Duplicate Detection
+    html += `<div class="debug-section">
+        <div class="debug-section-title">Duplicate Detection</div>`;
+    
+    const duplicates = [];
+    const usernameMap = new Map();
+    
+    // Check for duplicate usernames
+    for (const [userId, meta] of markerMetadata.entries()) {
+        if (meta?.username) {
+            if (!usernameMap.has(meta.username)) {
+                usernameMap.set(meta.username, []);
+            }
+            usernameMap.get(meta.username).push({ userId, meta });
+        }
+    }
+    
+    for (const [username, entries] of usernameMap.entries()) {
+        if (entries.length > 1) {
+            duplicates.push({ username, entries });
+        }
+    }
+    
+    if (duplicates.length === 0) {
+        html += `<div class="debug-item debug-success">✓ No duplicates found</div>`;
+    } else {
+        html += `<div class="debug-item debug-warning">⚠️ Found ${duplicates.length} duplicate(s):</div>`;
+        duplicates.forEach(dup => {
+            html += `<div class="debug-item">
+                <strong>Username "${dup.username}":</strong><br>`;
+            dup.entries.forEach(entry => {
+                html += `  - UserId: ${entry.userId.substring(0, 12)}... (${entry.meta.markerType})<br>`;
+            });
+            html += `</div>`;
+        });
+    }
+    html += `</div>`;
+    
+    // Admin-specific Firebase check
+    if (currentUser?.isAdmin) {
+        html += `<div class="debug-section">
+            <div class="debug-section-title">Admin Firebase Check</div>
+            <div class="debug-item">Checking Firebase locations...</div>
+        </div>`;
+        
+        // Check Firebase asynchronously
+        checkFirebaseLocationsForAdmin().then(result => {
+            const adminSection = content.querySelector('.debug-section:last-child');
+            if (adminSection) {
+                let adminHtml = `<div class="debug-section-title">Admin Firebase Check</div>`;
+                
+                if (result.error) {
+                    adminHtml += `<div class="debug-item debug-warning">Error: ${result.error}</div>`;
+                } else {
+                    adminHtml += `<div class="debug-item"><strong>Location under UID:</strong> ${result.byUid ? 'Yes' : 'No'}</div>`;
+                    adminHtml += `<div class="debug-item"><strong>Location under username:</strong> ${result.byUsername ? 'Yes ⚠️' : 'No'}</div>`;
+                    
+                    if (result.byUsername) {
+                        adminHtml += `<div class="debug-item debug-warning">⚠️ DUPLICATE FOUND: Location exists under username "${currentUser.username}" in Firebase!</div>`;
+                        adminHtml += `<div class="debug-item">This is likely causing the duplicate marker issue.</div>`;
+                    }
+                    
+                    if (result.byUid && result.byUsername) {
+                        adminHtml += `<div class="debug-item debug-warning">⚠️ Both UID and username keys exist in Firebase locations!</div>`;
+                    }
+                }
+                
+                adminSection.innerHTML = adminHtml;
+            }
+        });
+    }
+    
+    // Game Visibility State
+    html += `<div class="debug-section">
+        <div class="debug-section-title">Game Visibility</div>
+        <div class="debug-item"><strong>In Game:</strong> ${gameVisibility.inGame ? 'Yes' : 'No'}</div>
+        <div class="debug-item"><strong>Game ID:</strong> ${gameVisibility.gameId || 'N/A'}</div>
+        <div class="debug-item"><strong>Status:</strong> ${gameVisibility.status || 'N/A'}</div>
+        <div class="debug-item"><strong>My Team:</strong> ${gameVisibility.myTeam || 'N/A'}</div>
+        <div class="debug-item"><strong>Game Players:</strong> ${gameVisibility.gamePlayers?.size || 0}</div>
+    </div>`;
+    
+    content.innerHTML = html;
+}
+
+/**
+ * Toggle debug panel
+ */
+function toggleDebugPanel() {
+    let panel = document.getElementById('debugPanel');
+    if (!panel) {
+        panel = createDebugPanel();
+    }
+    panel.classList.toggle('active');
+    if (panel.classList.contains('active')) {
+        refreshDebugPanel();
+    }
+}
+
+/**
+ * Create debug toggle button
+ */
+function createDebugToggleButton() {
+    if (document.getElementById('debugToggleBtn')) return;
+    
+    const btn = document.createElement('button');
+    btn.id = 'debugToggleBtn';
+    btn.className = 'debug-toggle-btn';
+    btn.textContent = '🐛';
+    btn.title = 'Toggle Debug Panel (Ctrl+D)';
+    btn.addEventListener('click', toggleDebugPanel);
+    document.body.appendChild(btn);
+    
+    // Keyboard shortcut
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+            e.preventDefault();
+            toggleDebugPanel();
+        }
+    });
+}
+
+// Initialize debug panel on load (only if DEBUG_MARKERS is enabled)
+if (window.DEBUG_MARKERS !== false) {
+    // Wait for DOM to be ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', createDebugToggleButton);
+    } else {
+        createDebugToggleButton();
+    }
+}
+
 // Register Service Worker with update detection
 registerServiceWorkerWithUpdates();

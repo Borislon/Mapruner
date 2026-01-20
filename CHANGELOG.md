@@ -2,6 +2,98 @@
 
 ## 2026-01-19
 
+### Feature: Player Marker Debug Tools
+
+Added comprehensive debugging tools to identify duplicate player markers, specifically for admin users. The debug system includes hover tooltips, console logging, visual indicators, and a debug panel.
+
+#### Features Added
+
+1. **Debug Tooltips on Markers**:
+   - Hover over any player marker to see detailed debug information
+   - Shows: userId, username, isAdmin status, markerType, creation timestamp, source function
+   - Admin-specific info: checks for duplicate markers with same username but different UID
+   - Displays game visibility state and team information
+
+2. **Console Logging**:
+   - All marker create/update/remove operations are logged with detailed information
+   - Admin-specific warnings when duplicate markers are detected
+   - Includes userId, username, isAdmin status, and call stack information
+   - Organized with console.group() for better readability
+
+3. **Visual Debug Indicators**:
+   - Small colored badges on markers:
+     - Blue badge: currentUser marker
+     - Green badge: otherUser marker
+     - Red badge: admin user marker
+   - Badges help visually distinguish marker types
+
+4. **Debug Panel**:
+   - Toggleable panel (Ctrl+D or click bug button) showing:
+     - Current user information
+     - All active markers with metadata
+     - Other users in AppState
+     - Duplicate detection (by userId and username)
+     - Admin-specific Firebase location check
+     - Game visibility state
+   - Real-time updates when markers change
+
+5. **Admin-Specific Firebase Check**:
+   - Checks if admin user's location exists in Firebase under both:
+     - Their Firebase Anonymous Auth UID (correct)
+     - Their username (potential duplicate source)
+   - Identifies if duplicate is caused by username-based location entry
+
+#### Files Changed
+
+- **[assets/js/maps.js](assets/js/maps.js)**:
+  - Added debug metadata storage (`markerDebugMetadata` Map)
+  - Enhanced `createAvatarMarkerElement()` with debug badges and hover tooltips
+  - Modified `updateCurrentUserMarker()` and `updateUserMarker()` with:
+    - Debug metadata creation and storage
+    - Duplicate detection (by userId and username)
+    - Admin-specific duplicate warnings
+    - Console logging
+  - Added tooltip functions: `showDebugTooltip()`, `hideDebugTooltip()`, `updateTooltipPosition()`
+  - Exported debug functions: `getMarkerDebugMetadata()`, `getUserMarkers()`
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `checkFirebaseLocationsForAdmin()` function to check Firebase for admin username keys
+  - Added `createDebugPanel()`, `refreshDebugPanel()`, `toggleDebugPanel()` functions
+  - Added `createDebugToggleButton()` for easy access
+  - Debug panel shows comprehensive marker and user state information
+  - Keyboard shortcut: Ctrl+D (or Cmd+D on Mac) to toggle panel
+
+- **[assets/js/database.js](assets/js/database.js)**:
+  - Exported `resolveDatabaseInstance()` for debug panel Firebase access
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added styles for `.marker-debug-tooltip`
+  - Added styles for `.marker-debug-badge`
+  - Added styles for `.debug-panel`, `.debug-panel-header`, `.debug-panel-content`
+  - Added styles for `.debug-section`, `.debug-item`, `.debug-warning`, `.debug-success`
+  - Added styles for `.debug-toggle-btn`
+  - Dark mode support for all debug elements
+
+#### Usage
+
+- **Enable/Disable**: Set `window.DEBUG_MARKERS = false` to disable (enabled by default)
+- **Toggle Panel**: Press Ctrl+D (or Cmd+D) or click the bug button (bottom-right)
+- **Hover Tooltips**: Simply hover over any player marker to see debug info
+- **Console Logs**: Check browser console for detailed marker operation logs
+
+#### Expected Outcomes
+
+The debug tools will help identify:
+- Whether admin user has location stored under both UID and username in Firebase
+- Whether duplicate markers have the same userId but different marker types
+- Whether duplicate markers have the same username but different userIds (admin-specific issue)
+- The exact source (function + call stack) of each marker creation
+- Whether the duplicate check `if (visitorId === AppState.currentUserId)` is working correctly
+
+---
+
+## 2026-01-19
+
 ### Fix: Duplicate Player Icons on Map
 
 Fixed a critical bug where players appeared as two separate icons when joining a game. The user's location was being rendered both by:
