@@ -330,9 +330,19 @@ function canStartGame(game, hostOnlyStart = true) {
         return { canStart: false, reason: `Need at least ${minPlayers} player(s)` };
     }
 
-    // For host-only start mode, we skip team/landmark requirements
+    // ALWAYS check for location list if game mode is locationList (mandatory requirement)
+    const gameMode = game.settings?.gameMode || 'landmarks';
+    if (gameMode === 'locationList') {
+        const locationList = game.locationList ? Object.keys(game.locationList) : [];
+        const requiredCount = game.settings?.locationListSettings?.count || 0;
+        if (locationList.length < requiredCount || requiredCount < 2) {
+            return { canStart: false, reason: `Cannot start game: You must select at least ${requiredCount} locations for the blue team first` };
+        }
+    }
+    
+    // For host-only start mode, we skip team/landmark requirements (but location list is still required above)
     if (hostOnlyStart) {
-        // Just need at least one player (the host)
+        // Just need at least one player (the host) and location list (if in locationList mode)
         return { canStart: true, reason: 'Ready to start (host-only mode)' };
     }
     
@@ -361,15 +371,8 @@ function canStartGame(game, hostOnlyStart = true) {
         return { canStart: false, reason: 'Need at least 1 Seeker' };
     }
     
-    // Check landmarks or location list based on game mode
-    const gameMode = game.settings?.gameMode || 'landmarks';
-    if (gameMode === 'locationList') {
-        const locationList = game.locationList ? Object.keys(game.locationList) : [];
-        const requiredCount = game.settings?.locationListSettings?.count || 0;
-        if (locationList.length < requiredCount || requiredCount < 2) {
-            return { canStart: false, reason: `Need at least ${requiredCount} locations in location list` };
-        }
-    } else {
+    // Check landmarks (only if not in locationList mode)
+    if (gameMode === 'landmarks') {
         const landmarks = game.landmarks ? Object.values(game.landmarks) : [];
         if (landmarks.length < 1) {
             return { canStart: false, reason: 'Need at least 1 landmark' };

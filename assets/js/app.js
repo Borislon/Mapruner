@@ -2578,7 +2578,7 @@ function hideLandmarksSection() {
 }
 
 // Listen for game started to initialize landmarks and location list
-window.addEventListener('gameInProgress', (event) => {
+window.addEventListener('gameInProgress', async (event) => {
     const { gameId, gameData } = event.detail;
     const gameMode = gameData.settings?.gameMode || 'landmarks';
     
@@ -2590,7 +2590,7 @@ window.addEventListener('gameInProgress', (event) => {
             locationSection.style.display = 'none';
         }
     } else if (gameMode === 'locationList') {
-        initializeLocationListSection(gameId, gameData);
+        await initializeLocationListSection(gameId, gameData);
         // Hide landmarks section
         const landmarksSection = document.getElementById('landmarksSection');
         if (landmarksSection) {
@@ -2604,7 +2604,7 @@ window.addEventListener('gameInProgress', (event) => {
  * @param {string} gameId - Game ID
  * @param {object} gameData - Game data
  */
-function initializeLocationListSection(gameId, gameData) {
+async function initializeLocationListSection(gameId, gameData) {
     const section = document.getElementById('locationListSection');
     if (!section) return;
     
@@ -2618,31 +2618,48 @@ function initializeLocationListSection(gameId, gameData) {
         return;
     }
     
-    // Check if user is on blue team
     const player = gameData.players?.[currentUser.username];
     const isBlueTeam = player?.team === 'hiders';
+    const isRedTeam = player?.team === 'seekers';
+    const gameStatus = gameData.status || 'lobby';
     
-    if (!isBlueTeam) {
+    // After game starts, red team should not see locations
+    if (gameStatus === 'in_progress' && isRedTeam) {
         section.style.display = 'none';
         return;
     }
     
-    // Show the location list section
-    section.style.display = 'block';
+    // Show section for blue team, or for all players before game starts
+    if (gameStatus === 'lobby' || isBlueTeam) {
+        section.style.display = 'block';
+    } else {
+        section.style.display = 'none';
+        return;
+    }
     
     // Store game reference
     AppState.activeGameId = gameId;
     AppState.activeGameData = gameData;
     
-    // Render location list
-    renderLocationList(gameData);
+    // Render location list (pass game status)
+    await renderLocationList(gameData, gameStatus);
     
     // Setup listener for location list updates
     if (window.GameManager) {
         window.GameManager.listenToGame(gameId, (updatedGame) => {
             if (updatedGame) {
                 AppState.activeGameData = updatedGame;
-                renderLocationList(updatedGame);
+                const updatedStatus = updatedGame.status || 'lobby';
+                const updatedPlayer = updatedGame.players?.[currentUser.username];
+                const updatedIsRedTeam = updatedPlayer?.team === 'seekers';
+                
+                // Hide for red team after game starts
+                if (updatedStatus === 'in_progress' && updatedIsRedTeam) {
+                    section.style.display = 'none';
+                    return;
+                }
+                
+                renderLocationList(updatedGame, updatedStatus);
             }
         });
     }
@@ -2651,8 +2668,9 @@ function initializeLocationListSection(gameId, gameData) {
 /**
  * Render location list in the sidebar
  * @param {object} gameData - Game data with locationList
+ * @param {string} gameStatus - Game status ('lobby' or 'in_progress')
  */
-function renderLocationList(gameData) {
+async function renderLocationList(gameData, gameStatus = 'lobby') {
     const listContainer = document.getElementById('locationListItems');
     const progressBar = document.getElementById('locationListProgressBar');
     const progressText = document.getElementById('locationListProgressText');
@@ -2672,9 +2690,22 @@ function renderLocationList(gameData) {
         return;
     }
     
-    // Get location list
-    const locationList = gameData.locationList || {};
-    const locations = Object.values(locationList);
+    let locations = [];
+    
+    // Before game starts (lobby): Show all available locations
+    if (gameStatus === 'lobby') {
+        try {
+            const availableLocations = await window.GameManager.getAllAvailableLocations(gameData.name || AppState.gameVisibility.gameId);
+            locations = availableLocations;
+        } catch (error) {
+            listContainer.innerHTML = '<p class="empty-state">Failed to load locations</p>';
+            return;
+        }
+    } else {
+        // After game starts (in_progress): Show only selected locations from game.locationList
+        const locationList = gameData.locationList || {};
+        locations = Object.values(locationList);
+    }
     
     if (locations.length === 0) {
         listContainer.innerHTML = '<p class="empty-state">No locations assigned</p>';
@@ -2683,18 +2714,27 @@ function renderLocationList(gameData) {
         return;
     }
     
-    // Calculate progress
-    const visitedIds = player.visitedLocations || [];
-    const visitedCount = locations.filter(loc => visitedIds.includes(loc.id)).length;
-    const totalCount = locations.length;
-    const progressPercent = totalCount > 0 ? Math.round((visitedCount / totalCount) * 100) : 0;
-    
-    // Update progress bar
-    if (progressBar) progressBar.style.width = `${progressPercent}%`;
-    if (progressText) progressText.textContent = `${visitedCount}/${totalCount} visited`;
+    // Calculate progress (only during game, not in lobby)
+    if (gameStatus === 'in_progress') {
+        const visitedIds = player.visitedLocations || [];
+        const visitedCount = locations.filter(loc => visitedIds.includes(loc.id)).length;
+        const totalCount = locations.length;
+        const progressPercent = totalCount > 0 ? Math.round((visitedCount / totalCount) * 100) : 0;
+        
+        // Update progress bar
+        if (progressBar) progressBar.style.width = `${progressPercent}%`;
+        if (progressText) progressText.textContent = `${visitedCount}/${totalCount} visited`;
+    } else {
+        // In lobby, show total count
+        if (progressBar) progressBar.style.width = '0%';
+        if (progressText) progressText.textContent = `${locations.length} location${locations.length !== 1 ? 's' : ''} available`;
+    }
     
     // Render locations
     const fragment = document.createDocumentFragment();
+    
+    // Get visited IDs for rendering (only during game)
+    const visitedIds = gameStatus === 'in_progress' ? (player.visitedLocations || []) : [];
     
     locations.forEach((location, index) => {
         const isVisited = visitedIds.includes(location.id);

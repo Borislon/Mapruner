@@ -2,6 +2,46 @@
 
 ## 2026-01-19
 
+### Feature: Location List Requirements and Visibility Improvements
+
+Made location list mandatory before starting a game and improved location visibility rules based on game state and team assignment.
+
+#### Changes
+
+1. **Mandatory Location List**: Games cannot be started without selecting locations for the blue team, even in host-only mode
+2. **Lobby View (Before Game Starts)**:
+   - All players (blue and red team) can see all available locations (POIs + game landmarks)
+   - Location count is displayed instead of progress
+3. **In-Game View (After Game Starts)**:
+   - **Blue Team (Hiders)**: See only the selected locations that were chosen for the game
+   - **Red Team (Seekers)**: Cannot see locations (location list section is hidden)
+   - Progress tracking shows visited/remaining locations for blue team
+
+#### File Changes
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Updated `canStartGame()` to ALWAYS require location list if game mode is `locationList` (removed hostOnlyStart exception)
+  - Location list validation now happens before hostOnlyStart check
+  - Error message: "Cannot start game: You must select at least X locations for the blue team first"
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Updated `renderLocationList()` to accept `gameStatus` parameter
+  - Before game starts (lobby): Shows all available locations using `getAllAvailableLocations()`
+  - After game starts (in_progress): Shows only selected locations from `game.locationList`
+  - Updated `initializeLocationListSection()` to handle visibility based on game status and team
+  - Red team: Location list section is hidden after game starts
+  - Blue team: Location list section remains visible showing only selected locations
+  - Progress bar and visited status only shown during active game, not in lobby
+  - In lobby, shows total available location count instead
+
+#### User Experience
+
+- **Before Starting**: Players can browse all available locations to understand what's available
+- **After Starting**: Blue team sees their mission (selected locations), red team doesn't see locations at all
+- **Clear Requirements**: Host must select locations before starting, preventing games without locations
+
+---
+
 ### Fix: Admin User Duplicate Marker Issue
 
 Fixed the root cause of duplicate markers for admin users. The issue was that admin users could have location entries in Firebase under multiple UIDs (from different sessions), but all with the same username. The duplicate detection only checked UID, not username.
@@ -127,6 +167,46 @@ The debug tools will help identify:
 - Whether duplicate markers have the same username but different userIds (admin-specific issue)
 - The exact source (function + call stack) of each marker creation
 - Whether the duplicate check `if (visitorId === AppState.currentUserId)` is working correctly
+
+---
+
+### Feature: Location List Requirements and Visibility Improvements
+
+Made location list mandatory before starting a game and improved location visibility rules based on game state and team assignment.
+
+#### Changes
+
+1. **Mandatory Location List**: Games cannot be started without selecting locations for the blue team, even in host-only mode
+2. **Lobby View (Before Game Starts)**:
+   - All players (blue and red team) can see all available locations (POIs + game landmarks)
+   - Location count is displayed instead of progress
+3. **In-Game View (After Game Starts)**:
+   - **Blue Team (Hiders)**: See only the selected locations that were chosen for the game
+   - **Red Team (Seekers)**: Cannot see locations (location list section is hidden)
+   - Progress tracking shows visited/remaining locations for blue team
+
+#### File Changes
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Updated `canStartGame()` to ALWAYS require location list if game mode is `locationList` (removed hostOnlyStart exception)
+  - Location list validation now happens before hostOnlyStart check
+  - Error message: "Cannot start game: You must select at least X locations for the blue team first"
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Updated `renderLocationList()` to accept `gameStatus` parameter
+  - Before game starts (lobby): Shows all available locations using `getAllAvailableLocations()`
+  - After game starts (in_progress): Shows only selected locations from `game.locationList`
+  - Updated `initializeLocationListSection()` to handle visibility based on game status and team
+  - Red team: Location list section is hidden after game starts
+  - Blue team: Location list section remains visible showing only selected locations
+  - Progress bar and visited status only shown during active game, not in lobby
+  - In lobby, shows total available location count instead
+
+#### User Experience
+
+- **Before Starting**: Players can browse all available locations to understand what's available
+- **After Starting**: Blue team sees their mission (selected locations), red team doesn't see locations at all
+- **Clear Requirements**: Host must select locations before starting, preventing games without locations
 
 ---
 
