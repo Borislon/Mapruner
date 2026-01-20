@@ -70,6 +70,13 @@ async function writeLocation(userId, lat, lng, metadata = {}) {
         };
         
         await dbModule.set(locationRef, locationData);
+        
+        // Set up onDisconnect handler for automatic cleanup when connection drops
+        // This ensures location is removed when browser closes, network drops, etc.
+        locationRef.onDisconnect().remove().catch(err => {
+            // Ignore errors - onDisconnect might fail if already disconnected
+            // This is expected behavior and doesn't need to be logged
+        });
     } catch (error) {
         throw error;
     }
@@ -148,6 +155,89 @@ async function removeUserLocation(userId) {
         await dbModule.remove(locationRef);
     } catch (error) {
         throw error;
+    }
+}
+
+/**
+ * Clean up old location entries
+ * Removes:
+ * 1. Entries with same username but different UID (old sessions)
+ * 2. Entries older than 6 hours (stale data)
+ * @param {string} username - Current user's username
+ * @param {string} currentUserId - Current user's Firebase UID (to exclude from cleanup)
+ * @returns {Promise<{removed: number, oldSessions: number, staleEntries: number}>}
+ */
+async function cleanupOldLocationEntries(username, currentUserId) {
+    if (!username || !currentUserId) {
+        return { removed: 0, oldSessions: 0, staleEntries: 0 };
+    }
+    
+    const db = await resolveDatabaseInstance();
+    const STALE_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours
+    const now = Date.now();
+    
+    try {
+        const dbModule = await loadDatabaseModule();
+        const locationsRef = dbModule.ref(db, 'locations');
+        const snapshot = await dbModule.get(locationsRef);
+        
+        if (!snapshot.exists()) {
+            return { removed: 0, oldSessions: 0, staleEntries: 0 };
+        }
+        
+        const locations = snapshot.val();
+        const cleanupPromises = [];
+        let oldSessionsCount = 0;
+        let staleEntriesCount = 0;
+        
+        for (const [uid, data] of Object.entries(locations)) {
+            if (!data) continue;
+            
+            let shouldRemove = false;
+            let reason = '';
+            
+            // Rule 1: Same username but different UID (old session)
+            if (data.username === username && uid !== currentUserId) {
+                shouldRemove = true;
+                reason = 'oldSession';
+                oldSessionsCount++;
+            }
+            // Rule 2: Entry older than 6 hours (stale data)
+            else if (data.timestamp && (now - data.timestamp) > STALE_AGE_MS) {
+                shouldRemove = true;
+                reason = 'stale';
+                staleEntriesCount++;
+            }
+            
+            if (shouldRemove) {
+                const locationRef = dbModule.ref(db, `locations/${uid}`);
+                cleanupPromises.push(
+                    dbModule.remove(locationRef).catch(err => {
+                        // Log but don't throw - continue with other cleanups
+                        console.warn(`[CLEANUP] Failed to remove ${uid} (${reason}):`, err);
+                    })
+                );
+            }
+        }
+        
+        if (cleanupPromises.length > 0) {
+            await Promise.all(cleanupPromises);
+        }
+        
+        const totalRemoved = cleanupPromises.length;
+        
+        if (totalRemoved > 0) {
+            console.log(`[CLEANUP] Removed ${totalRemoved} location entries (${oldSessionsCount} old sessions, ${staleEntriesCount} stale entries)`);
+        }
+        
+        return {
+            removed: totalRemoved,
+            oldSessions: oldSessionsCount,
+            staleEntries: staleEntriesCount
+        };
+    } catch (error) {
+        console.error('[CLEANUP] Error cleaning old location entries:', error);
+        return { removed: 0, oldSessions: 0, staleEntries: 0, error: error.message };
     }
 }
 
@@ -529,6 +619,7 @@ window.Database = {
     cleanupDatabaseListeners,
     resolveDatabaseInstance,
     updateUserReadyStatus,
+    cleanupOldLocationEntries,
     writeSessionPoi,
     removeSessionPoi,
     removeSessionPoisByCreator,
