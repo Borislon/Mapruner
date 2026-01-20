@@ -648,9 +648,17 @@ async function initializeMapIfNeeded() {
  */
 function shouldShowPlayerMarker(odeid, userData) {
     const visibility = AppState.gameVisibility;
+    const currentUser = AppState.currentUser;
+    const currentUsername = currentUser?.username;
     
     // Always hide yourself (your marker is handled separately)
     if (odeid === AppState.currentUserId) {
+        return false;
+    }
+    
+    // CRITICAL FIX: Also hide if username matches current user (admin duplicate issue)
+    // This prevents duplicate markers when admin user has location under multiple UIDs
+    if (userData.username && currentUsername && userData.username === currentUsername) {
         return false;
     }
     
@@ -767,11 +775,22 @@ function refreshPlayerMarkers() {
     if (!window.Maps) return;
     
     // Go through all known users and update their visibility
+    const currentUser = AppState.currentUser;
+    const currentUsername = currentUser?.username;
+    
     AppState.otherUsers.forEach((userData, odeid) => {
         // Skip own user - own marker is handled separately by updateCurrentUserMarker
         if (odeid === AppState.currentUserId) {
             // Clean up if somehow in otherUsers map
             window.Maps.removeUserMarker(odeid);
+            return;
+        }
+        
+        // CRITICAL FIX: Also skip if username matches current user (admin duplicate issue)
+        if (userData.username && currentUsername && userData.username === currentUsername) {
+            // Clean up duplicate marker
+            window.Maps.removeUserMarker(odeid);
+            AppState.otherUsers.delete(odeid);
             return;
         }
         
@@ -800,6 +819,18 @@ async function setupDatabaseListeners() {
                 }
                 
                 if (data) {
+                    const currentUser = AppState.currentUser;
+                    const currentUsername = currentUser?.username;
+                    
+                    // CRITICAL FIX: Also skip if username matches current user (admin duplicate issue)
+                    // This prevents duplicate markers when admin user has location under multiple UIDs
+                    if (data.username && currentUsername && data.username === currentUsername) {
+                        if (window.DEBUG_MARKERS !== false) {
+                            console.warn(`[DEBUG] Skipping duplicate location entry: UID ${visitorId} has same username "${currentUsername}" as current user`);
+                        }
+                        return;
+                    }
+                    
                     const userData = {
                         lat: data.lat,
                         lng: data.lng,
@@ -826,6 +857,25 @@ async function setupDatabaseListeners() {
                 }
                 
                 if (data) {
+                    const currentUser = AppState.currentUser;
+                    const currentUsername = currentUser?.username;
+                    
+                    // CRITICAL FIX: Also skip if username matches current user (admin duplicate issue)
+                    // This prevents duplicate markers when admin user has location under multiple UIDs
+                    if (data.username && currentUsername && data.username === currentUsername) {
+                        if (window.DEBUG_MARKERS !== false) {
+                            console.warn(`[DEBUG] Skipping duplicate location update: UID ${visitorId} has same username "${currentUsername}" as current user`);
+                        }
+                        // Remove from otherUsers if it was added before
+                        if (AppState.otherUsers.has(visitorId)) {
+                            AppState.otherUsers.delete(visitorId);
+                            window.Maps.removeUserMarker(visitorId);
+                            updateUsersList();
+                            updateDistancesList();
+                        }
+                        return;
+                    }
+                    
                     const userData = {
                         lat: data.lat,
                         lng: data.lng,

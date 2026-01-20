@@ -2,6 +2,44 @@
 
 ## 2026-01-19
 
+### Fix: Admin User Duplicate Marker Issue
+
+Fixed the root cause of duplicate markers for admin users. The issue was that admin users could have location entries in Firebase under multiple UIDs (from different sessions), but all with the same username. The duplicate detection only checked UID, not username.
+
+#### Root Cause
+
+Admin user "Oleg" had location entries under:
+- `OXOLHtJiwwXuuEWETQPpSKACoqv1` (current session UID) - correct
+- `DIUIB2WAjBQR...` (previous session UID) - duplicate with same username
+
+The Firebase listener picked up both entries, creating two markers for the same user.
+
+#### Fix Applied
+
+Added username-based filtering in addition to UID-based filtering:
+
+1. **Database Listeners** (`setupDatabaseListeners()`):
+   - Added check: Skip location entries if `data.username === currentUser.username`
+   - Applied to `onUserAdded`, `onUserChanged`, and `onUserRemoved` callbacks
+   - Removes duplicate entries from `otherUsers` Map if detected
+
+2. **Visibility Function** (`shouldShowPlayerMarker()`):
+   - Added check: Return `false` if `userData.username === currentUser.username`
+   - Prevents duplicate markers from being shown even if they pass UID check
+
+3. **Marker Refresh** (`refreshPlayerMarkers()`):
+   - Added cleanup: Remove markers and entries from `otherUsers` if username matches current user
+   - Ensures stale duplicate markers are cleaned up
+
+#### Files Changed
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added username-based duplicate detection in `setupDatabaseListeners()`
+  - Added username check in `shouldShowPlayerMarker()`
+  - Added cleanup in `refreshPlayerMarkers()`
+
+---
+
 ### Feature: Player Marker Debug Tools
 
 Added comprehensive debugging tools to identify duplicate player markers, specifically for admin users. The debug system includes hover tooltips, console logging, visual indicators, and a debug panel.
