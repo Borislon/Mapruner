@@ -2,6 +2,37 @@
 
 ## 2026-01-19
 
+### Feature: POI Marker Visibility Restrictions Based on Team
+
+Implemented visibility restrictions for POI markers on the map based on team assignment and game state.
+
+#### Changes
+
+1. **Red Team (Seekers)**: Cannot see any POI markers when game is in progress
+2. **Blue Team (Hiders)**: Can only see POI markers that are in the game's location list when game is in progress
+3. **Lobby State**: All players can see all POI markers before the game starts
+
+#### File Changes
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `shouldShowPoiMarker()` function to determine POI visibility based on team and game state
+  - Added `refreshPoiMarkersVisibility()` function to refresh all POI markers when game state changes
+  - Updated `handlePoiSnapshot()` to check visibility before adding POI markers to the map
+  - Updated `updateGameVisibilityState()` to refresh POI markers when game state changes
+  - Updated `clearGameVisibilityState()` to refresh POI markers when leaving a game
+  - Updated `gameInProgress` event listener to refresh POI markers when game starts
+  - Updated location list game data listeners to refresh POI markers when location data changes
+
+#### User Experience
+
+- **Red Team**: No location markers visible on map during gameplay (as intended for seekers)
+- **Blue Team**: Only sees the specific locations they need to visit (from the location list)
+- **Map Clarity**: Reduces map clutter and provides appropriate information based on team role
+
+---
+
+## 2026-01-19
+
 ### Feature: Location List Requirements and Visibility Improvements
 
 Made location list mandatory before starting a game and improved location visibility rules based on game state and team assignment.

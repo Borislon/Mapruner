@@ -743,6 +743,9 @@ function updateGameVisibilityState(gameId, gameData) {
     
     // Refresh markers with new visibility
     refreshPlayerMarkers();
+    
+    // Refresh POI markers visibility when game state changes
+    refreshPoiMarkersVisibility();
 }
 
 /**
@@ -765,6 +768,9 @@ function clearGameVisibilityState() {
     
     // Refresh markers with new visibility
     refreshPlayerMarkers();
+    
+    // Refresh POI markers - show all when not in game
+    refreshPoiMarkersVisibility();
 }
 
 /**
@@ -1395,9 +1401,18 @@ function handlePoiSnapshot(poiId, poiData) {
         AppState.ownPoiIds.add(poiId);
     }
 
-    if (window.Maps) {
-        window.Maps.upsertPoiMarker(normalized);
+    // Check visibility before adding marker
+    if (shouldShowPoiMarker(poiId, normalized)) {
+        if (window.Maps) {
+            window.Maps.upsertPoiMarker(normalized);
+        }
+    } else {
+        // Remove marker if it shouldn't be visible
+        if (window.Maps) {
+            window.Maps.removePoiMarker(poiId);
+        }
     }
+    
     renderPoiList();
     
     // Refresh admin panel if visible
@@ -1413,6 +1428,97 @@ function handlePoiRemoval(poiId) {
         window.Maps.removePoiMarker(poiId);
     }
     renderPoiList();
+}
+
+/**
+ * Check if a POI marker should be visible based on team and game state
+ * @param {string} poiId - POI ID
+ * @param {object} poiData - POI data
+ * @returns {boolean} - Whether the POI should be visible
+ */
+function shouldShowPoiMarker(poiId, poiData) {
+    // If not in a game, show all POIs
+    const gameVisibility = AppState.gameVisibility;
+    if (!gameVisibility || !gameVisibility.inGame || !gameVisibility.gameId) {
+        return true;
+    }
+
+    const gameStatus = gameVisibility.status;
+    const currentUser = AppState.currentUser;
+    
+    // If game hasn't started (lobby), show all POIs
+    if (gameStatus !== 'in_progress') {
+        return true;
+    }
+
+    // Game is in progress - apply visibility rules
+    if (!currentUser) {
+        return false;
+    }
+
+    const player = gameVisibility.gamePlayers?.get(currentUser.username);
+    if (!player) {
+        return false;
+    }
+
+    const team = player.team;
+    
+    // Red team (seekers): Cannot see any locations
+    if (team === 'seekers') {
+        return false;
+    }
+
+    // Blue team (hiders): Can only see locations in the locationList
+    if (team === 'hiders') {
+        // Get game data to check locationList
+        const gameData = AppState.activeGameData;
+        if (!gameData || !gameData.locationList) {
+            return false;
+        }
+
+        // Check if this POI is in the locationList
+        // LocationList uses location IDs, which might match POI IDs or be stored differently
+        const locationList = gameData.locationList;
+        
+        // Check if poiId is in locationList
+        if (locationList[poiId]) {
+            return true;
+        }
+
+        // Also check if the POI matches any location in the list by coordinates or name
+        // This handles cases where POIs might be converted to locations
+        for (const locationId in locationList) {
+            const location = locationList[locationId];
+            // Match by ID, coordinates, or name
+            if (location.id === poiId || 
+                (location.lat === poiData.lat && location.lng === poiData.lng) ||
+                (location.name === poiData.name && location.lat === poiData.lat && location.lng === poiData.lng)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Unknown team or not assigned - don't show
+    return false;
+}
+
+/**
+ * Refresh all POI markers based on current visibility rules
+ * Called when game state changes
+ */
+function refreshPoiMarkersVisibility() {
+    if (!window.Maps) return;
+
+    // Go through all known POIs and show/hide them based on visibility
+    AppState.sessionPois.forEach((poiData, poiId) => {
+        if (shouldShowPoiMarker(poiId, poiData)) {
+            window.Maps.upsertPoiMarker(poiData);
+        } else {
+            window.Maps.removePoiMarker(poiId);
+        }
+    });
 }
 
 function handlePoiListClick(event) {
@@ -2582,6 +2688,13 @@ window.addEventListener('gameInProgress', async (event) => {
     const { gameId, gameData } = event.detail;
     const gameMode = gameData.settings?.gameMode || 'landmarks';
     
+    // Store game data for visibility checks
+    AppState.activeGameId = gameId;
+    AppState.activeGameData = gameData;
+    
+    // Refresh POI markers visibility
+    refreshPoiMarkersVisibility();
+    
     if (gameMode === 'landmarks') {
         initializeLandmarksSection(gameId, gameData);
         // Hide location list section
@@ -2658,6 +2771,9 @@ async function initializeLocationListSection(gameId, gameData) {
                     section.style.display = 'none';
                     return;
                 }
+                
+                // Refresh POI markers visibility when game data updates
+                refreshPoiMarkersVisibility();
                 
                 renderLocationList(updatedGame, updatedStatus);
             }
@@ -2852,6 +2968,8 @@ async function checkLocationVisits(playerLat, playerLng) {
                         const updatedGame = await window.GameManager.getGame(AppState.activeGameId);
                         if (updatedGame) {
                             AppState.activeGameData = updatedGame;
+                            // Refresh POI markers visibility when location is visited
+                            refreshPoiMarkersVisibility();
                             renderLocationList(updatedGame);
                         }
                     }
