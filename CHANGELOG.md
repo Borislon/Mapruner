@@ -2,6 +2,55 @@
 
 ## 2026-01-19
 
+### Feature: Team List with "Found" Button for Red Team
+
+Added a team list section in the sidebar that allows players to view team members and enables red team players to mark blue team players as "found" with distance checking.
+
+#### Changes
+
+1. **Team List Section**: Added in sidebar between game buttons and POI section
+   - Two buttons: "Blue Team" and "Red Team"
+   - Shows list of all players in selected team
+   - Only visible when game is in progress
+
+2. **"Found" Button**: 
+   - Only visible to red team players when viewing blue team
+   - Checks distance between current player and target player
+   - If within 10 meters: Sends message to all players "(player) was found and eliminated"
+   - If not within 10 meters: Shows message only to current player "not close enough (distance)"
+
+3. **Distance Checking**: Uses Haversine formula to calculate distance between players
+4. **Messaging**: Integrates with game chat system to send messages to all players
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added team list section HTML structure
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `initializeTeamListSection()` function
+  - Added `renderTeamList()` function to display team players
+  - Added `handleFoundButtonClick()` function for distance checking and messaging
+  - Added `getPlayerLocation()` helper function to get player locations from Firebase
+  - Added `sendGameMessage()` helper function to send messages to all players
+  - Updated `gameInProgress` event listener to initialize team list
+  - Updated `gameDataUpdated` event listener to refresh team list
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added styles for `.team-list-section`
+  - Added styles for `.team-list-buttons` and `.btn-team`
+  - Added styles for `.team-player-item` and `.btn-found`
+  - Added dark mode support for team list
+
+#### User Experience
+
+- **Team Viewing**: Players can easily see who is on each team during gameplay
+- **Found Mechanic**: Red team can mark blue team players as found when within 10 meters
+- **Distance Feedback**: Clear feedback on whether players are close enough
+- **Team Communication**: Automatic messaging when players are found
+
+---
+
 ### Feature: POI Marker Visibility Restrictions Based on Team
 
 Implemented visibility restrictions for POI markers on the map based on team assignment and game state.

@@ -2468,6 +2468,21 @@ window.addEventListener('gameLeft', () => {
 window.addEventListener('gameDataUpdated', (event) => {
     const { gameId, gameData } = event.detail;
     updateGameVisibilityState(gameId, gameData);
+    
+    // Update team list if game is in progress
+    if (gameData?.status === 'in_progress') {
+        const section = document.getElementById('teamListSection');
+        if (section && section.style.display !== 'none') {
+            // Refresh team list if a team is currently selected
+            const blueBtn = document.getElementById('showBlueTeamBtn');
+            const redBtn = document.getElementById('showRedTeamBtn');
+            if (blueBtn?.classList.contains('active')) {
+                renderTeamList('hiders', gameData);
+            } else if (redBtn?.classList.contains('active')) {
+                renderTeamList('seekers', gameData);
+            }
+        }
+    }
 });
 
 // Expose onGameStarted for direct calls from GameSession
@@ -2729,6 +2744,9 @@ window.addEventListener('gameInProgress', async (event) => {
     
     // Refresh POI markers visibility
     refreshPoiMarkersVisibility();
+    
+    // Initialize team list section
+    initializeTeamListSection(gameId, gameData);
     
     if (gameMode === 'landmarks') {
         initializeLandmarksSection(gameId, gameData);
@@ -3013,6 +3031,275 @@ async function checkLocationVisits(playerLat, playerLng) {
                 }
             }
         }
+    }
+}
+
+// ==================== TEAM LIST SECTION ====================
+
+/**
+ * Initialize team list section when game starts
+ * @param {string} gameId - Game ID
+ * @param {object} gameData - Game data
+ */
+function initializeTeamListSection(gameId, gameData) {
+    const section = document.getElementById('teamListSection');
+    if (!section) return;
+    
+    const gameStatus = gameData?.status || 'lobby';
+    
+    // Only show during active game
+    if (gameStatus === 'in_progress') {
+        section.style.display = 'block';
+        
+        // Setup button listeners (only once)
+        const blueBtn = document.getElementById('showBlueTeamBtn');
+        const redBtn = document.getElementById('showRedTeamBtn');
+        
+        // Remove existing listeners to avoid duplicates
+        const newBlueBtn = blueBtn?.cloneNode(true);
+        const newRedBtn = redBtn?.cloneNode(true);
+        if (blueBtn && newBlueBtn) {
+            blueBtn.parentNode?.replaceChild(newBlueBtn, blueBtn);
+            newBlueBtn.addEventListener('click', () => {
+                if (AppState.activeGameData) {
+                    renderTeamList('hiders', AppState.activeGameData);
+                }
+            });
+        }
+        if (redBtn && newRedBtn) {
+            redBtn.parentNode?.replaceChild(newRedBtn, redBtn);
+            newRedBtn.addEventListener('click', () => {
+                if (AppState.activeGameData) {
+                    renderTeamList('seekers', AppState.activeGameData);
+                }
+            });
+        }
+        
+        // Initialize with no team selected
+        const content = document.getElementById('teamListContent');
+        if (content) {
+            content.innerHTML = '<p class="empty-state">Select a team to view players</p>';
+        }
+    } else {
+        section.style.display = 'none';
+    }
+}
+
+/**
+ * Render team list for a specific team
+ * @param {string} team - Team name ('hiders' or 'seekers')
+ * @param {object} gameData - Game data
+ */
+async function renderTeamList(team, gameData) {
+    const content = document.getElementById('teamListContent');
+    if (!content || !gameData || !gameData.players) return;
+    
+    const currentUser = AppState.currentUser;
+    if (!currentUser) return;
+    
+    const currentPlayer = gameData.players[currentUser.username];
+    const currentUserTeam = currentPlayer?.team;
+    const isRedTeam = currentUserTeam === 'seekers';
+    const viewingBlueTeam = team === 'hiders';
+    
+    // Get all players in the selected team
+    const teamPlayers = Object.entries(gameData.players)
+        .filter(([username, playerData]) => playerData.team === team)
+        .map(([username, playerData]) => ({
+            username,
+            avatar: playerData.avatar || '🙂',
+            team: playerData.team
+        }));
+    
+    if (teamPlayers.length === 0) {
+        content.innerHTML = `<p class="empty-state">No players in ${team === 'hiders' ? 'Blue' : 'Red'} team</p>`;
+        return;
+    }
+    
+    // Update button states
+    const blueBtn = document.getElementById('showBlueTeamBtn');
+    const redBtn = document.getElementById('showRedTeamBtn');
+    if (blueBtn) blueBtn.classList.toggle('active', team === 'hiders');
+    if (redBtn) redBtn.classList.toggle('active', team === 'seekers');
+    
+    // Render player list
+    const fragment = document.createDocumentFragment();
+    
+    for (const player of teamPlayers) {
+        const isCurrentUser = player.username === currentUser.username;
+        const showFoundButton = isRedTeam && viewingBlueTeam && !isCurrentUser;
+        
+        const playerItem = document.createElement('div');
+        playerItem.className = `team-player-item ${isCurrentUser ? 'is-you' : ''}`;
+        playerItem.dataset.username = player.username;
+        
+        playerItem.innerHTML = `
+            <div class="team-player-info">
+                <span class="team-player-avatar">${escapeHtml(player.avatar)}</span>
+                <span class="team-player-name">${escapeHtml(player.username)}${isCurrentUser ? ' (You)' : ''}</span>
+            </div>
+            ${showFoundButton ? `
+                <button type="button" class="btn btn-found" data-username="${escapeHtml(player.username)}" title="Mark as found">
+                    Found
+                </button>
+            ` : ''}
+        `;
+        
+        // Add found button listener
+        if (showFoundButton) {
+            const foundBtn = playerItem.querySelector('.btn-found');
+            if (foundBtn) {
+                foundBtn.addEventListener('click', () => handleFoundButtonClick(player.username, gameData));
+            }
+        }
+        
+        fragment.appendChild(playerItem);
+    }
+    
+    content.innerHTML = '';
+    content.appendChild(fragment);
+}
+
+/**
+ * Handle "Found" button click
+ * @param {string} targetUsername - Username of the player to check
+ * @param {object} gameData - Game data
+ */
+async function handleFoundButtonClick(targetUsername, gameData) {
+    if (!AppState.currentUser || !AppState.currentLocation) {
+        showError('Unable to check distance: Location not available');
+        return;
+    }
+    
+    const currentUser = AppState.currentUser;
+    const currentLocation = AppState.currentLocation;
+    const gameId = AppState.activeGameId;
+    
+    if (!gameId) {
+        showError('Game not found');
+        return;
+    }
+    
+    try {
+        // Get target player's location
+        const targetLocation = await getPlayerLocation(targetUsername);
+        
+        if (!targetLocation) {
+            showError(`${targetUsername} location not available`);
+            return;
+        }
+        
+        // Calculate distance
+        const distanceKm = window.DistanceCalculator?.haversineDistance(
+            currentLocation.lat,
+            currentLocation.lng,
+            targetLocation.lat,
+            targetLocation.lng
+        );
+        
+        if (distanceKm === null || distanceKm === undefined) {
+            showError('Unable to calculate distance');
+            return;
+        }
+        
+        const distanceMeters = distanceKm * 1000;
+        const PROXIMITY_THRESHOLD = 10; // 10 meters
+        
+        if (distanceMeters <= PROXIMITY_THRESHOLD) {
+            // Player found! Send message to all players
+            const message = `${targetUsername} was found and eliminated`;
+            await sendGameMessage(gameId, currentUser.username, message, 'all', 'system');
+            showError(message, 'success');
+        } else {
+            // Not close enough - message only to current user
+            const formatted = window.DistanceCalculator?.formatDistance(distanceKm);
+            const distanceText = formatted ? `${formatted.value} ${formatted.unit}` : `${distanceMeters.toFixed(0)}m`;
+            const message = `Not close enough (${distanceText})`;
+            showError(message);
+        }
+    } catch (error) {
+        showError('Error checking distance: ' + error.message);
+    }
+}
+
+/**
+ * Get player's current location
+ * @param {string} username - Player's username
+ * @returns {Promise<{lat: number, lng: number} | null>} Player location or null
+ */
+async function getPlayerLocation(username) {
+    try {
+        // Try to find in AppState.otherUsers (most common case)
+        for (const [userId, userData] of AppState.otherUsers.entries()) {
+            if (userData.username === username && typeof userData.lat === 'number' && typeof userData.lng === 'number') {
+                return { lat: userData.lat, lng: userData.lng };
+            }
+        }
+        
+        // If not found in otherUsers, query Firebase locations directly
+        const db = await window.Database.resolveDatabaseInstance();
+        if (!db) return null;
+        
+        // Use dynamic import for Firebase functions
+        const firebaseDb = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js');
+        const locationsRef = firebaseDb.ref(db, 'locations');
+        const snapshot = await firebaseDb.get(locationsRef);
+        
+        if (snapshot.exists()) {
+            const locations = snapshot.val();
+            for (const userId in locations) {
+                const locationData = locations[userId];
+                if (locationData.username === username && 
+                    typeof locationData.lat === 'number' && 
+                    typeof locationData.lng === 'number') {
+                    return { lat: locationData.lat, lng: locationData.lng };
+                }
+            }
+        }
+        
+        return null;
+    } catch (error) {
+        console.error('Error getting player location:', error);
+        return null;
+    }
+}
+
+/**
+ * Send a message to all players in the game
+ * @param {string} gameId - Game ID
+ * @param {string} senderUsername - Sender username
+ * @param {string} message - Message text
+ * @param {string} team - Team filter ('all', 'hiders', 'seekers')
+ * @param {string} type - Message type ('text', 'system')
+ */
+async function sendGameMessage(gameId, senderUsername, message, team = 'all', type = 'text') {
+    try {
+        if (window.GameManager && typeof window.GameManager.sendChatMessage === 'function') {
+            // Get sender's userId (use currentUserId if sender is current user)
+            let senderId = AppState.currentUserId;
+            if (senderUsername !== AppState.currentUser?.username) {
+                // Find userId for other sender (shouldn't happen in this use case)
+                for (const [userId, userData] of AppState.otherUsers.entries()) {
+                    if (userData.username === senderUsername) {
+                        senderId = userId;
+                        break;
+                    }
+                }
+            }
+            
+            if (!senderId) {
+                senderId = 'system';
+            }
+            
+            await window.GameManager.sendChatMessage(gameId, senderId, message, team, type);
+        } else {
+            // Fallback: use showError for system messages
+            if (type === 'system') {
+                showError(message, 'success');
+            }
+        }
+    } catch (error) {
+        console.error('Error sending game message:', error);
     }
 }
 

@@ -1195,6 +1195,139 @@ body {
     color: var(--primary-color);
 }
 
+/* Team List Section */
+.team-list-section {
+    background-color: var(--bg-tertiary);
+    border-top: 2px solid var(--primary-color);
+    padding: 1rem;
+}
+
+.team-list-section h2 {
+    color: var(--primary-color);
+    margin-bottom: 0.75rem;
+}
+
+.team-list-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.btn-team {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    border: 2px solid var(--border-color);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-team:hover {
+    background-color: var(--bg-secondary);
+    border-color: var(--primary-color);
+}
+
+.btn-team.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.btn-blue-team.active {
+    background-color: hsl(217, 83%, 51%);
+    border-color: hsl(217, 83%, 51%);
+}
+
+.btn-red-team.active {
+    background-color: hsl(4, 82%, 56%);
+    border-color: hsl(4, 82%, 56%);
+}
+
+.team-list-content {
+    min-height: 100px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.team-player-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    transition: background-color 0.2s ease;
+}
+
+.team-player-item:hover {
+    background-color: var(--bg-secondary);
+}
+
+.team-player-item.is-you {
+    border-color: var(--primary-color);
+    background-color: var(--poi-confirm-bg);
+}
+
+.team-player-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+}
+
+.team-player-avatar {
+    font-size: 1.5rem;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.team-player-name {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.btn-found {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    background-color: var(--stop-color);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-weight: 500;
+}
+
+.btn-found:hover {
+    background-color: var(--stop-hover);
+}
+
+.btn-found:active {
+    transform: scale(0.98);
+}
+
+[data-theme="dark"] .team-player-item {
+    background-color: hsl(0, 0%, 15%);
+    border-color: hsl(0, 0%, 25%);
+}
+
+[data-theme="dark"] .team-player-item:hover {
+    background-color: hsl(0, 0%, 20%);
+}
+
+[data-theme="dark"] .team-player-item.is-you {
+    background-color: hsl(217, 50%, 15%);
+    border-color: hsl(217, 83%, 60%);
+}
+
 .location-list-progress {
     display: flex;
     align-items: center;

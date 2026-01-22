@@ -89,6 +89,22 @@
                     </div>
                 </section>
 
+                <!-- Team List Section (shown during active game) -->
+                <section class="team-list-section" id="teamListSection" style="display: none;">
+                    <h2>👥 Teams</h2>
+                    <div class="team-list-buttons">
+                        <button type="button" class="btn btn-team btn-blue-team" id="showBlueTeamBtn" data-team="hiders">
+                            🔵 Blue Team
+                        </button>
+                        <button type="button" class="btn btn-team btn-red-team" id="showRedTeamBtn" data-team="seekers">
+                            🔴 Red Team
+                        </button>
+                    </div>
+                    <div id="teamListContent" class="team-list-content">
+                        <p class="empty-state">Select a team to view players</p>
+                    </div>
+                </section>
+
                 <!-- Game Landmarks Section (shown during active game) -->
                 <section class="landmarks-section" id="landmarksSection" style="display: none;">
                     <h2>🎯 Game Landmarks</h2>
