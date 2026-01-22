@@ -211,16 +211,45 @@ async function leaveGame(gameId, username) {
         return { success: false, error: 'Game not found' };
     }
     
+    const players = game.players || {};
+    const playerCount = Object.keys(players).length;
+    const isHost = game.hostId === username;
+    
+    // Remove player
     const playerRef = dbModule.ref(db, `games/${gameId}/players/${username}`);
     await dbModule.remove(playerRef);
     
     // Log event
     await logGameEvent(gameId, 'player_left', { username });
     
-    // If host leaves during lobby, end the game
-    if (game.hostId === username && game.status === GameStatus.LOBBY) {
+    // If this was the last player, delete the game
+    if (playerCount === 1) {
         await deleteGame(gameId);
         return { success: true, gameDeleted: true };
+    }
+    
+    // If host leaves and there are other players, transfer host to the second player
+    // (first player to join after the original host, sorted by joinedAt)
+    if (isHost && playerCount > 1) {
+        const remainingPlayers = Object.entries(players)
+            .filter(([playerUsername]) => playerUsername !== username)
+            .map(([playerUsername, playerData]) => ({
+                username: playerUsername,
+                joinedAt: playerData.joinedAt || 0
+            }))
+            .sort((a, b) => a.joinedAt - b.joinedAt); // Sort by join time
+        
+        if (remainingPlayers.length > 0) {
+            const newHost = remainingPlayers[0].username;
+            const hostRef = dbModule.ref(db, `games/${gameId}/hostId`);
+            await dbModule.set(hostRef, newHost);
+            
+            // Log host transfer
+            await logGameEvent(gameId, 'host_transferred', { 
+                oldHost: username, 
+                newHost: newHost 
+            });
+        }
     }
     
     return { success: true };

@@ -2,6 +2,58 @@
 
 ## 2026-01-19
 
+### Feature: Leave Game Button and Game Session Management
+
+Added a "Leave Game" button that replaces Create/Join buttons when in a game, with automatic game cleanup and host transfer functionality.
+
+#### Changes
+
+1. **Leave Game Button**: 
+   - Replaces "Create Game" and "Join Game" buttons when player is in a game
+   - Only visible when actively in a game session
+   - Prevents creating or joining new games while in an active game
+
+2. **Automatic Game Cleanup**:
+   - If last player leaves, the game session is automatically deleted
+   - Prevents empty game sessions from persisting
+
+3. **Host Transfer**:
+   - If host leaves and there are other players, host is transferred to the second player
+   - Second player is determined by join time (first to join after original host)
+   - Game continues with new host
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added "Leave Game" button in game session buttons section (initially hidden)
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `updateGameSessionButtons()` function to show/hide buttons based on game state
+  - Added event listener for leave game button
+  - Updated `updateGameVisibilityState()` and `clearGameVisibilityState()` to update button visibility
+  - Updated `gameDataUpdated` event listener to refresh button visibility
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Updated `leaveGame()` function to:
+    - Check if player is the last one and delete game if so
+    - Transfer host to second player (by join time) if host leaves
+    - Return `gameDeleted: true` when game is deleted
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added styles for `.btn-game.leave` button
+  - Added dark mode support for leave button
+
+#### User Experience
+
+- **Clear Game Management**: Players can easily leave games without confusion
+- **No Orphaned Games**: Games are automatically cleaned up when empty
+- **Seamless Host Transfer**: Games continue smoothly when host leaves
+- **Prevent Conflicts**: Cannot create/join new games while in an active game
+
+---
+
+## 2026-01-19
+
 ### Feature: Team List with "Found" Button for Red Team
 
 Added a team list section in the sidebar that allows players to view team members and enables red team players to mark blue team players as "found" with distance checking.

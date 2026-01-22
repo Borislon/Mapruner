@@ -2015,6 +2015,18 @@ body {
     box-shadow: 0 4px 12px hsla(217, 83%, 51%, 0.3);
 }
 
+.btn-game.leave {
+    background: linear-gradient(135deg, hsl(4, 82%, 56%), hsl(4, 82%, 46%));
+    color: white;
+    border-color: hsl(4, 82%, 40%);
+}
+
+.btn-game.leave:hover:not(:disabled) {
+    background: linear-gradient(135deg, hsl(4, 82%, 61%), hsl(4, 82%, 51%));
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px hsla(4, 82%, 56%, 0.3);
+}
+
 .btn-game:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -2881,6 +2893,11 @@ body {
 [data-theme="dark"] .btn-game.join {
     background: linear-gradient(135deg, hsl(217, 70%, 50%), hsl(217, 70%, 40%));
     border-color: hsl(217, 70%, 35%);
+}
+
+[data-theme="dark"] .btn-game.leave {
+    background: linear-gradient(135deg, hsl(4, 70%, 50%), hsl(4, 70%, 40%));
+    border-color: hsl(4, 70%, 35%);
 }
 
 [data-theme="dark"] .room-code-section {

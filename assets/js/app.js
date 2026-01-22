@@ -781,6 +781,9 @@ function updateGameVisibilityState(gameId, gameData) {
     
     // Refresh POI markers visibility when game state changes
     refreshPoiMarkersVisibility();
+    
+    // Update game session buttons visibility
+    updateGameSessionButtons();
 }
 
 /**
@@ -806,6 +809,9 @@ function clearGameVisibilityState() {
     
     // Refresh POI markers - show all when not in game
     refreshPoiMarkersVisibility();
+    
+    // Update game session buttons visibility
+    updateGameSessionButtons();
 }
 
 /**
@@ -978,6 +984,28 @@ async function setupPoiRealtimeListeners() {
     }
 }
 
+/**
+ * Update game session buttons visibility based on game state
+ */
+function updateGameSessionButtons() {
+    const createBtn = document.getElementById('createGameBtn');
+    const joinBtn = document.getElementById('joinGameBtn');
+    const leaveBtn = document.getElementById('leaveGameSidebarBtn');
+    
+    const isInGame = AppState.gameVisibility?.inGame || false;
+    
+    // Show/hide buttons based on game state
+    if (createBtn) {
+        createBtn.style.display = isInGame ? 'none' : '';
+    }
+    if (joinBtn) {
+        joinBtn.style.display = isInGame ? 'none' : '';
+    }
+    if (leaveBtn) {
+        leaveBtn.style.display = isInGame ? '' : 'none';
+    }
+}
+
 // ==================== EVENT LISTENERS ====================
 
 function setupEventListeners() {
@@ -1027,6 +1055,59 @@ function setupEventListeners() {
     if (window.GameSession && typeof window.GameSession.init === 'function') {
         window.GameSession.init();
     }
+    
+    // Setup leave game button listener
+    const leaveGameBtn = document.getElementById('leaveGameSidebarBtn');
+    if (leaveGameBtn) {
+        leaveGameBtn.addEventListener('click', async () => {
+            const gameId = AppState.gameVisibility?.gameId || AppState.activeGameId;
+            const currentUser = AppState.currentUser;
+            
+            if (!gameId || !currentUser) {
+                showError('Not in a game');
+                return;
+            }
+            
+            try {
+                // Disable button during operation
+                leaveGameBtn.disabled = true;
+                leaveGameBtn.textContent = 'Leaving...';
+                
+                // Use GameManager to leave
+                const result = await window.GameManager.leaveGame(gameId, currentUser.username);
+                
+                if (result.success) {
+                    // Clear game state
+                    clearGameVisibilityState();
+                    AppState.activeGameId = null;
+                    AppState.activeGameData = null;
+                    
+                    // Dispatch gameLeft event
+                    window.dispatchEvent(new CustomEvent('gameLeft'));
+                    
+                    // Show success message
+                    if (result.gameDeleted) {
+                        showError('Left game - game session closed');
+                    } else {
+                        showError('Left game successfully');
+                    }
+                } else {
+                    showError(result.error || 'Failed to leave game');
+                }
+            } catch (error) {
+                showError('Error leaving game: ' + error.message);
+            } finally {
+                // Re-enable button
+                if (leaveGameBtn) {
+                    leaveGameBtn.disabled = false;
+                    leaveGameBtn.innerHTML = '<span class="game-btn-icon">🚪</span> Leave Game';
+                }
+            }
+        });
+    }
+    
+    // Initialize button visibility
+    updateGameSessionButtons();
 }
 
 function toggleSidebar() {
@@ -2483,6 +2564,9 @@ window.addEventListener('gameDataUpdated', (event) => {
             }
         }
     }
+    
+    // Update game session buttons visibility
+    updateGameSessionButtons();
 });
 
 // Expose onGameStarted for direct calls from GameSession
