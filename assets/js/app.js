@@ -2915,18 +2915,23 @@ async function renderLocationList(gameData, gameStatus = 'lobby') {
         const statusIcon = isVisited ? '✓' : '📍';
         const statusClass = isVisited ? 'visited-icon' : 'pending-icon';
         
+        const address = location.address || '';
         item.innerHTML = `
             <div class="location-list-item-main">
                 <span class="location-status ${statusClass}">${statusIcon}</span>
                 <div class="location-list-item-text">
                     <div class="location-list-item-name">${escapeHtml(location.name || 'Unnamed Location')}</div>
-                    <div class="location-list-item-address">${escapeHtml(location.address || '')}</div>
+                    <div class="location-list-item-address" title="${escapeHtml(address)}">${escapeHtml(address)}</div>
                 </div>
             </div>
             <div class="location-list-item-actions">
                 <button type="button" class="btn-distance" data-location-id="${location.id}" data-lat="${location.lat}" data-lng="${location.lng}" title="Show distance">
                     📏 Distance
                 </button>
+                <div class="location-distance-display" id="location-distance-${location.id}" style="display: none;">
+                    <span class="distance-value">---</span>
+                    <span class="distance-unit"></span>
+                </div>
             </div>
         `;
         
@@ -2952,13 +2957,57 @@ async function renderLocationList(gameData, gameStatus = 'lobby') {
  * @param {number} lng - Longitude
  */
 function handleLocationDistanceClick(locationId, lat, lng) {
-    if (typeof window.calculateAndShowDistance === 'function') {
-        window.calculateAndShowDistance(lat, lng, `location-${locationId}`);
-    } else {
-        // Fallback: use existing POI distance function
-        if (typeof window.calculateAndShowPoiDistance === 'function') {
-            window.calculateAndShowPoiDistance(lat, lng, `location-${locationId}`);
-        }
+    const displayEl = document.getElementById(`location-distance-${locationId}`);
+    if (!displayEl) {
+        showError('Distance display element not found');
+        return;
+    }
+    
+    // Toggle display
+    const isVisible = displayEl.style.display !== 'none';
+    if (isVisible) {
+        displayEl.style.display = 'none';
+        return;
+    }
+    
+    // Show distance
+    displayEl.style.display = 'flex';
+    
+    if (!AppState.currentLocation) {
+        const distanceValue = displayEl.querySelector('.distance-value');
+        const distanceUnit = displayEl.querySelector('.distance-unit');
+        if (distanceValue) distanceValue.textContent = '---';
+        if (distanceUnit) distanceUnit.textContent = '';
+        showError('Enable location tracking to see distance');
+        return;
+    }
+    
+    // Calculate distance
+    const distance = window.DistanceCalculator?.haversineDistance(
+        AppState.currentLocation.lat,
+        AppState.currentLocation.lng,
+        lat,
+        lng
+    );
+    
+    if (distance === null || distance === undefined) {
+        const distanceValue = displayEl.querySelector('.distance-value');
+        const distanceUnit = displayEl.querySelector('.distance-unit');
+        if (distanceValue) distanceValue.textContent = 'Error';
+        if (distanceUnit) distanceUnit.textContent = '';
+        return;
+    }
+    
+    // Format and display
+    const formatted = window.DistanceCalculator?.formatDistance(distance);
+    const distanceValue = displayEl.querySelector('.distance-value');
+    const distanceUnit = displayEl.querySelector('.distance-unit');
+    
+    if (distanceValue && formatted) {
+        distanceValue.textContent = formatted.value;
+    }
+    if (distanceUnit && formatted) {
+        distanceUnit.textContent = formatted.unit;
     }
 }
 
