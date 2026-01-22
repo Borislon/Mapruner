@@ -2917,20 +2917,22 @@ async function renderLocationList(gameData, gameStatus = 'lobby') {
         
         const address = location.address || '';
         item.innerHTML = `
+            <div class="location-list-item-left">
+                <div class="location-list-item-actions">
+                    <button type="button" class="btn-distance" data-location-id="${location.id}" data-lat="${location.lat}" data-lng="${location.lng}" title="Show distance">
+                        📏 Distance
+                    </button>
+                </div>
+                <div class="location-distance-display" id="location-distance-${location.id}" style="display: none;">
+                    <span class="distance-value">---</span>
+                    <span class="distance-unit"></span>
+                </div>
+            </div>
             <div class="location-list-item-main">
                 <span class="location-status ${statusClass}">${statusIcon}</span>
                 <div class="location-list-item-text">
                     <div class="location-list-item-name">${escapeHtml(location.name || 'Unnamed Location')}</div>
                     <div class="location-list-item-address" title="${escapeHtml(address)}">${escapeHtml(address)}</div>
-                </div>
-            </div>
-            <div class="location-list-item-actions">
-                <button type="button" class="btn-distance" data-location-id="${location.id}" data-lat="${location.lat}" data-lng="${location.lng}" title="Show distance">
-                    📏 Distance
-                </button>
-                <div class="location-distance-display" id="location-distance-${location.id}" style="display: none;">
-                    <span class="distance-value">---</span>
-                    <span class="distance-unit"></span>
                 </div>
             </div>
         `;
@@ -2964,7 +2966,7 @@ function handleLocationDistanceClick(locationId, lat, lng) {
     }
     
     // Toggle display
-    const isVisible = displayEl.style.display !== 'none';
+    const isVisible = displayEl.style.display !== 'none' && displayEl.style.display !== '';
     if (isVisible) {
         displayEl.style.display = 'none';
         return;
@@ -2972,6 +2974,7 @@ function handleLocationDistanceClick(locationId, lat, lng) {
     
     // Show distance
     displayEl.style.display = 'flex';
+    displayEl.classList.add('show');
     
     if (!AppState.currentLocation) {
         const distanceValue = displayEl.querySelector('.distance-value');
@@ -2995,6 +2998,7 @@ function handleLocationDistanceClick(locationId, lat, lng) {
         const distanceUnit = displayEl.querySelector('.distance-unit');
         if (distanceValue) distanceValue.textContent = 'Error';
         if (distanceUnit) distanceUnit.textContent = '';
+        displayEl.classList.add('error');
         return;
     }
     
@@ -3002,6 +3006,8 @@ function handleLocationDistanceClick(locationId, lat, lng) {
     const formatted = window.DistanceCalculator?.formatDistance(distance);
     const distanceValue = displayEl.querySelector('.distance-value');
     const distanceUnit = displayEl.querySelector('.distance-unit');
+    
+    displayEl.classList.remove('error');
     
     if (distanceValue && formatted) {
         distanceValue.textContent = formatted.value;
