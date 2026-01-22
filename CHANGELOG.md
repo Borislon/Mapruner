@@ -2,6 +2,45 @@
 
 ## 2026-01-19
 
+### Improvement: Success Messages Now Display in Green
+
+Updated all success messages to display in green color for better visual feedback.
+
+#### Changes
+
+1. **Success Message Styling**:
+   - Updated `showError()` function to accept a `type` parameter ('error' or 'success')
+   - Success messages now display with green background using `var(--success-color)`
+   - Error messages remain red for consistency
+
+2. **Updated Success Messages**:
+   - "Location list saved successfully!" - now green
+   - "Left game successfully" - now green
+   - "All POIs deleted successfully" - now green
+   - "Custom location added!" - now green
+   - "Location set applied successfully!" - now green
+   - "Location set saved successfully!" - now green
+   - All other success messages - now green
+
+#### File Changes
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Updated `showError()` function to support `type` parameter
+  - Added green styling for success messages
+  - Updated success message calls to use 'success' type
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.app-message.success-message` styles with green background
+  - Success messages use `var(--success-color)` for consistent green theming
+
+#### User Experience
+
+- **Clear Visual Feedback**: Success messages are now clearly distinguished from errors
+- **Consistent Styling**: All success messages use the same green color scheme
+- **Better UX**: Users can quickly identify successful operations vs errors
+
+---
+
 ### Feature: Location Selection Requirement for Game Start
 
 Added validation to require locations to be chosen before starting a game, with a popup message in the game lobby.

@@ -545,7 +545,7 @@ async function handleAdminDeleteAll() {
         renderPoiList();
         loadAdminPoiList();
         
-        showError('All POIs deleted successfully');
+        showError('All POIs deleted successfully', 'success');
         
     } catch (error) {
         showError('Failed to delete all POIs');
@@ -1087,9 +1087,9 @@ function setupEventListeners() {
                     
                     // Show success message
                     if (result.gameDeleted) {
-                        showError('Left game - game session closed');
+                        showError('Left game - game session closed', 'success');
                     } else {
-                        showError('Left game successfully');
+                        showError('Left game successfully', 'success');
                     }
                 } else {
                     showError(result.error || 'Failed to leave game');
@@ -2420,21 +2420,54 @@ function updateStatus(type, text) {
     }
 }
 
-function showError(message) {
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'error-message';
-    errorDiv.textContent = message;
-    errorDiv.style.position = 'fixed';
-    errorDiv.style.top = '60px';
-    errorDiv.style.left = '50%';
-    errorDiv.style.transform = 'translateX(-50%)';
-    errorDiv.style.zIndex = '10000';
-    errorDiv.style.maxWidth = '90%';
+/**
+ * Show error message or success message
+ * @param {string} message - Message to display
+ * @param {string} [type='error'] - Type of message ('error' or 'success')
+ */
+function showError(message, type = 'error') {
+    const existingDiv = document.querySelector('.app-message');
+    if (existingDiv) {
+        existingDiv.remove();
+    }
+
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `app-message ${type}-message`;
+    messageDiv.textContent = message;
+    messageDiv.style.position = 'fixed';
+    messageDiv.style.top = '60px';
+    messageDiv.style.left = '50%';
+    messageDiv.style.transform = 'translateX(-50%)';
+    messageDiv.style.zIndex = '10000';
+    messageDiv.style.maxWidth = '90%';
+    messageDiv.style.padding = '0.75rem 1.25rem';
+    messageDiv.style.borderRadius = '8px';
+    messageDiv.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+    messageDiv.style.textAlign = 'center';
+    messageDiv.style.opacity = '0';
+    messageDiv.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+
+    if (type === 'success') {
+        messageDiv.style.backgroundColor = 'var(--success-color)';
+        messageDiv.style.color = 'white';
+    } else {
+        messageDiv.style.backgroundColor = 'var(--error-bg)';
+        messageDiv.style.color = 'var(--stop-color)';
+        messageDiv.style.borderLeft = '4px solid var(--error-border)';
+    }
     
-    document.body.appendChild(errorDiv);
+    document.body.appendChild(messageDiv);
     
+    // Animate in
     setTimeout(() => {
-        errorDiv.remove();
+        messageDiv.style.opacity = '1';
+        messageDiv.style.transform = 'translateX(-50%) translateY(0)';
+    }, 10); // Small delay to allow reflow
+
+    setTimeout(() => {
+        messageDiv.style.opacity = '0';
+        messageDiv.style.transform = 'translateX(-50%) translateY(-10px)';
+        messageDiv.addEventListener('transitionend', () => messageDiv.remove());
     }, 5000);
 }
 

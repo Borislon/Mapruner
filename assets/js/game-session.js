@@ -2124,7 +2124,7 @@ const GameSession = (function() {
             const locationSets = await window.LocationSetsManager.getAllLocationSets();
             renderLocationSetsList(locationSets);
             
-            showError('Location set deleted', 'success');
+            showError('Location set deleted successfully', 'success');
         } catch (error) {
             showError('Failed to delete location set: ' + error.message);
         }
