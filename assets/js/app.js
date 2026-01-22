@@ -257,6 +257,35 @@ function onAuthSuccess() {
     // Show/hide admin section
     updateAdminVisibility();
     
+    // Clean up old location entries (old sessions and stale data)
+    // This prevents duplicate markers and keeps database clean
+    if (AppState.currentUser && AppState.currentUserId) {
+        window.Database.cleanupOldLocationEntries(
+            AppState.currentUser.username,
+            AppState.currentUserId
+        ).catch(error => {
+            // Log but don't block login process
+            console.warn('[CLEANUP] Error during login cleanup:', error);
+        });
+        
+        // Set up periodic cleanup every 30 minutes
+        // Clear any existing interval first
+        if (AppState.cleanupInterval) {
+            clearInterval(AppState.cleanupInterval);
+        }
+        
+        AppState.cleanupInterval = setInterval(() => {
+            if (AppState.currentUser && AppState.currentUserId) {
+                window.Database.cleanupOldLocationEntries(
+                    AppState.currentUser.username,
+                    AppState.currentUserId
+                ).catch(error => {
+                    console.warn('[CLEANUP] Error during periodic cleanup:', error);
+                });
+            }
+        }, 30 * 60 * 1000); // 30 minutes
+    }
+    
     // Setup database listeners and continue app initialization
     setupDatabaseListeners();
     setupPoiRealtimeListeners();
@@ -356,6 +385,12 @@ function handleLogout() {
     // Stop tracking if active
     if (AppState.isTracking) {
         stopTracking();
+    }
+    
+    // Clear periodic cleanup interval
+    if (AppState.cleanupInterval) {
+        clearInterval(AppState.cleanupInterval);
+        AppState.cleanupInterval = null;
     }
     
     // Clear user state
@@ -3075,6 +3110,13 @@ function showUpdateNotification() {
 
 window.addEventListener('beforeunload', () => {
     stopTracking();
+    
+    // Clear periodic cleanup interval
+    if (AppState.cleanupInterval) {
+        clearInterval(AppState.cleanupInterval);
+        AppState.cleanupInterval = null;
+    }
+    
     if (window.Database) {
         window.Database.cleanupDatabaseListeners();
     }

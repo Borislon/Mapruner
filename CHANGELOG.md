@@ -31,6 +31,76 @@ Implemented visibility restrictions for POI markers on the map based on team ass
 
 ---
 
+### Feature: Firebase Location Cleanup System
+
+Implemented comprehensive three-layer cleanup system to prevent stale location entries in Firebase and eliminate duplicate markers for admin users.
+
+#### Problem Solved
+
+Location entries in Firebase were persisting after users closed their browser or disconnected, causing:
+- Duplicate markers for admin users (same username, different UIDs from old sessions)
+- Stale location data cluttering the database
+- Confusion when old sessions appeared as active users
+
+#### Solution: Three-Layer Cleanup System
+
+1. **Firebase `onDisconnect()` Handler**:
+   - Automatically removes location entry when Firebase connection is lost
+   - Handles browser close, network drop, tab close, etc.
+   - More reliable than `beforeunload` event
+   - Implemented in `writeLocation()` function
+
+2. **Login-Time Cleanup**:
+   - Removes old location entries for same username when user logs in
+   - Prevents duplicate markers from previous sessions
+   - Removes entries older than 6 hours (stale data)
+   - Runs automatically after authentication
+
+3. **Periodic Cleanup**:
+   - Runs every 30 minutes while app is active
+   - Only runs if user is logged in
+   - Cleans up stale entries and old sessions
+   - Interval is cleared on logout or page unload
+
+#### Implementation Details
+
+**New Function: `cleanupOldLocationEntries(username, currentUserId)`**
+- Located in `assets/js/database.js`
+- Removes entries where:
+  - `data.username === username` AND `uid !== currentUserId` (old sessions)
+  - `(now - data.timestamp) > 6 hours` (stale entries)
+- Returns cleanup statistics: `{ removed, oldSessions, staleEntries }`
+- Error handling: Logs errors but doesn't block operations
+
+**Configuration:**
+- Stale entry age: 6 hours (6 * 60 * 60 * 1000 ms)
+- Periodic cleanup interval: 30 minutes
+- Cleanup on login: Always (when user authenticates)
+
+#### Files Changed
+
+- **[assets/js/database.js](assets/js/database.js)**:
+  - Modified `writeLocation()` to add `onDisconnect()` handler
+  - Added `cleanupOldLocationEntries()` function
+  - Exported cleanup function in `window.Database`
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Modified `onAuthSuccess()` to call cleanup on login
+  - Added periodic cleanup interval (30 minutes)
+  - Added `cleanupInterval` to AppState
+  - Added interval cleanup in `handleLogout()` and `beforeunload` handler
+
+#### Expected Outcomes
+
+After implementation:
+- No duplicate markers for admin users (old session entries cleaned up automatically)
+- Stale location entries automatically removed (older than 6 hours)
+- Cleaner Firebase database (no orphaned entries)
+- Better user experience (no confusion from old sessions)
+- Automatic cleanup on disconnect (more reliable than beforeunload)
+
+---
+
 ## 2026-01-19
 
 ### Feature: Location List Requirements and Visibility Improvements
