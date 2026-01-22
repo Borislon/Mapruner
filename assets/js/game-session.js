@@ -1353,11 +1353,13 @@ const GameSession = (function() {
     }
 
     /**
-     * Show error message
+     * Show error message or success message
+     * @param {string} message - Message to display
+     * @param {string} [type='error'] - Type of message ('error' or 'success')
      */
-    function showError(message) {
+    function showError(message, type = 'error') {
         if (typeof window.showError === 'function') {
-            window.showError(message);
+            window.showError(message, type);
         } else {
             alert(message);
         }
