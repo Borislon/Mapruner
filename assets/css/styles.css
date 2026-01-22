@@ -2464,6 +2464,37 @@ body {
     box-sizing: border-box;
 }
 
+/* Location Required Message */
+.location-required-message {
+    background-color: var(--error-bg, #fee);
+    color: var(--stop-color, #c33);
+    border: 2px solid var(--error-border, #c33);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.location-required-message::before {
+    content: '⚠️';
+    margin-right: 0.5rem;
+}
+
+[data-theme="dark"] .location-required-message {
+    background-color: rgba(204, 51, 51, 0.15);
+    color: #ff6b6b;
+    border-color: rgba(204, 51, 51, 0.5);
+}
+
 .settings-square-right .team-visibility-toggle {
     margin-top: 0;
 }

@@ -359,19 +359,16 @@ function canStartGame(game, hostOnlyStart = true) {
         return { canStart: false, reason: `Need at least ${minPlayers} player(s)` };
     }
 
-    // ALWAYS check for location list if game mode is locationList (mandatory requirement)
-    const gameMode = game.settings?.gameMode || 'landmarks';
-    if (gameMode === 'locationList') {
-        const locationList = game.locationList ? Object.keys(game.locationList) : [];
-        const requiredCount = game.settings?.locationListSettings?.count || 0;
-        if (locationList.length < requiredCount || requiredCount < 2) {
-            return { canStart: false, reason: `Cannot start game: You must select at least ${requiredCount} locations for the blue team first` };
-        }
+    // ALWAYS require locations for blue team (mandatory requirement)
+    const locationList = game.locationList ? Object.keys(game.locationList) : [];
+    const requiredCount = game.settings?.locationListSettings?.count || 0;
+    if (locationList.length < requiredCount || requiredCount < 2) {
+        return { canStart: false, reason: 'NO_LOCATIONS', errorType: 'locations' };
     }
     
     // For host-only start mode, we skip team/landmark requirements (but location list is still required above)
     if (hostOnlyStart) {
-        // Just need at least one player (the host) and location list (if in locationList mode)
+        // Just need at least one player (the host) and location list
         return { canStart: true, reason: 'Ready to start (host-only mode)' };
     }
     

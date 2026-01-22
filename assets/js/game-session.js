@@ -1119,7 +1119,13 @@ const GameSession = (function() {
                     // Revert ready status on failure
                     state.isReady = false;
                     updateLobbyReadyButton();
-                    showError('Failed to start game: ' + (result.error || 'Unknown error'));
+                    
+                    // Check if error is about missing locations
+                    if (result.error === 'NO_LOCATIONS' || (result.error && result.error.includes('location'))) {
+                        showLocationRequiredMessage();
+                    } else {
+                        showError('Failed to start game: ' + (result.error || 'Unknown error'));
+                    }
                     return;
                 }
 
@@ -1282,6 +1288,68 @@ const GameSession = (function() {
         state.isReady = false;
         state.gameStatus = null;
         state.players.clear();
+    }
+
+    /**
+     * Show location required message above locations button
+     */
+    function showLocationRequiredMessage() {
+        const locationsBtn = ui.locationsBtn;
+        if (!locationsBtn) return;
+
+        // Remove existing message if any
+        const existingMessage = document.getElementById('locationRequiredMessage');
+        if (existingMessage) {
+            existingMessage.remove();
+        }
+
+        // Create message element
+        const messageDiv = document.createElement('div');
+        messageDiv.id = 'locationRequiredMessage';
+        messageDiv.className = 'location-required-message';
+        messageDiv.textContent = 'You need to chose locations before starting';
+        
+        // Position above the locations button
+        const buttonContainer = locationsBtn.closest('.location-buttons-group') || locationsBtn.parentElement;
+        if (buttonContainer) {
+            // Insert before the button container
+            buttonContainer.parentElement.insertBefore(messageDiv, buttonContainer);
+        } else {
+            // Fallback: append to settings square
+            const settingsSquare = locationsBtn.closest('.settings-square');
+            if (settingsSquare) {
+                settingsSquare.insertBefore(messageDiv, settingsSquare.firstChild);
+            }
+        }
+
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            if (messageDiv && messageDiv.parentElement) {
+                messageDiv.style.opacity = '0';
+                messageDiv.style.transform = 'translateY(-10px)';
+                setTimeout(() => {
+                    if (messageDiv && messageDiv.parentElement) {
+                        messageDiv.remove();
+                    }
+                }, 300);
+            }
+        }, 5000);
+    }
+
+    /**
+     * Hide location required message
+     */
+    function hideLocationRequiredMessage() {
+        const messageDiv = document.getElementById('locationRequiredMessage');
+        if (messageDiv) {
+            messageDiv.style.opacity = '0';
+            messageDiv.style.transform = 'translateY(-10px)';
+            setTimeout(() => {
+                if (messageDiv && messageDiv.parentElement) {
+                    messageDiv.remove();
+                }
+            }, 300);
+        }
     }
 
     /**
@@ -1593,6 +1661,7 @@ const GameSession = (function() {
             await window.GameManager.setLocationList(state.currentRoom, selectedIds);
             
             hideLocationSelectionModal();
+            hideLocationRequiredMessage(); // Hide the message when locations are selected
             showError('Location list saved successfully!', 'success');
             
             // Refresh lobby to show location list button for blue team

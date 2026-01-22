@@ -2,6 +2,49 @@
 
 ## 2026-01-19
 
+### Feature: Location Selection Requirement for Game Start
+
+Added validation to require locations to be chosen before starting a game, with a popup message in the game lobby.
+
+#### Changes
+
+1. **Mandatory Location Selection**:
+   - Games now require at least 2 locations to be selected for the blue team before starting
+   - Validation applies regardless of game mode
+   - Prevents starting games without locations
+
+2. **Popup Warning Message**:
+   - When host tries to start game without locations, shows a popup message above the locations button
+   - Message says "You need to chose locations before starting"
+   - Message automatically hides after 5 seconds or when locations are selected
+   - Styled with warning colors and icon
+
+#### File Changes
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Updated `canStartGame()` to always require locations (not just in locationList mode)
+  - Returns 'NO_LOCATIONS' error when locations are missing
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added `showLocationRequiredMessage()` function to display popup above locations button
+  - Added `hideLocationRequiredMessage()` function to remove popup
+  - Updated start game error handling to show popup for location errors
+  - Auto-hides message when locations are successfully selected
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.location-required-message` styles with warning colors
+  - Added dark mode support for the message
+  - Includes smooth fade-in/fade-out animations
+
+#### User Experience
+
+- **Clear Feedback**: Host immediately sees why game cannot start
+- **Visual Guidance**: Popup appears directly above the locations button
+- **Auto-Dismiss**: Message disappears when locations are selected or after timeout
+- **Prevents Errors**: Cannot accidentally start game without locations
+
+---
+
 ### Feature: Leave Game Button and Game Session Management
 
 Added a "Leave Game" button that replaces Create/Join buttons when in a game, with automatic game cleanup and host transfer functionality.
