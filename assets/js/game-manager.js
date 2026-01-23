@@ -366,9 +366,19 @@ function canStartGame(game, hostOnlyStart = true) {
         return { canStart: false, reason: 'NO_LOCATIONS', errorType: 'locations' };
     }
     
-    // For host-only start mode, we skip team/landmark requirements (but location list is still required above)
+    // ALWAYS require time limit (mandatory requirement)
+    if (!game.settings?.timeLimit || !game.settings?.timeDuration) {
+        return { canStart: false, reason: 'Time limit must be set (2 min - 2 hours)', errorType: 'timeLimit' };
+    }
+    
+    const timeDuration = game.settings.timeDuration;
+    if (timeDuration < 2 || timeDuration > 120) {
+        return { canStart: false, reason: 'Time limit must be between 2 minutes and 2 hours', errorType: 'timeLimit' };
+    }
+    
+    // For host-only start mode, we skip team/landmark requirements (but location list and time limit are still required above)
     if (hostOnlyStart) {
-        // Just need at least one player (the host) and location list
+        // Just need at least one player (the host), location list, and time limit
         return { canStart: true, reason: 'Ready to start (host-only mode)' };
     }
     

@@ -2,6 +2,77 @@
 
 ## 2026-01-19
 
+### Feature: Mandatory Time Limit for Games
+
+Added a mandatory time limit setting for games. Hosts must set a time limit between 2 minutes and 2 hours before starting a game. The timer is displayed above the Teams panel for all players during active games.
+
+#### Changes
+
+1. **Time Limit Settings in Game Lobby**:
+   - Added time limit settings square in game lobby (full width, below Team and Location settings)
+   - Host can select time duration from 2 minutes to 2 hours using a slider
+   - Time display updates in real-time as host adjusts the slider
+   - Time limit is always enabled and required (cannot be disabled)
+
+2. **Game Start Validation**:
+   - Updated `canStartGame()` to require time limit before game can start
+   - Game cannot start without a valid time limit (2-120 minutes)
+   - Error message shown if host tries to start without time limit
+
+3. **Timer Display During Game**:
+   - Timer display appears above Teams section when game is active
+   - Shows remaining time in format: "HH:MM:SS" or "MM:SS"
+   - Timer updates every second for all players
+   - Visual urgency indicators:
+     - Normal: Blue border
+     - Warning (≤5 min): Orange border and background
+     - Critical (≤1 min): Red border, pulsing animation
+
+4. **Timer Initialization**:
+   - Timer automatically starts when game begins
+   - Timer syncs with game start time from Firebase
+   - Timer stops and hides when player leaves game
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added time limit settings square in game lobby
+  - Added timer display above Teams section
+  - Added `game-timer.js` script loading
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.settings-square-time` styles (full width)
+  - Added `.time-settings-controls`, `.time-range-container` styles
+  - Added `.game-timer-display` styles with urgency states (normal, warning, critical)
+  - Added timer value styling with monospace font
+  - Added pulse animation for critical timer state
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added time limit input and display UI element references
+  - Added `handleTimeLimitChange()` function to update time limit in Firebase
+  - Added time limit initialization when showing lobby
+  - Time limit automatically set to 30 minutes default if not set
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Updated `canStartGame()` to require `timeLimit: true` and valid `timeDuration` (2-120 minutes)
+  - Added validation error messages for missing or invalid time limits
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `initializeGameTimer()` function to create and display timer
+  - Timer initialized when game starts (`onGameStarted`)
+  - Timer cleanup when player leaves game
+  - Timer updates display every second with urgency styling
+
+#### User Experience
+
+- **Required Setting**: Host must set time limit before starting game
+- **Clear Display**: Timer prominently displayed above Teams for all players
+- **Visual Feedback**: Color-coded urgency states help players track remaining time
+- **Real-time Updates**: Timer updates every second for accurate countdown
+- **Automatic Management**: Timer starts/stops automatically with game state
+
+---
+
 ### Feature: Debug Button Now Admin-Only
 
 The debug button in the bottom right corner is now only visible to admin users. Non-admin users will not see the debug button.

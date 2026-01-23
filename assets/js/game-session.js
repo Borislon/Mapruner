@@ -90,6 +90,10 @@ const GameSession = (function() {
         ui.locationSetsBtn = document.getElementById('locationSetsBtn');
         ui.showLocationListToggle = document.getElementById('showLocationListToggle');
         
+        // Time settings controls
+        ui.timeLimitInput = document.getElementById('timeLimitInput');
+        ui.timeLimitDisplay = document.getElementById('timeLimitDisplay');
+        
         // Location Sets modal UI elements
         ui.locationSetsModal = document.getElementById('locationSetsModal');
         ui.locationSetsList = document.getElementById('locationSetsList');
@@ -206,6 +210,11 @@ const GameSession = (function() {
         
         if (ui.showLocationListToggle) {
             ui.showLocationListToggle.addEventListener('change', handleShowLocationListToggle);
+        }
+        
+        // Time limit settings
+        if (ui.timeLimitInput) {
+            ui.timeLimitInput.addEventListener('input', handleTimeLimitChange);
         }
         
         // Location Sets modal events
@@ -535,6 +544,36 @@ const GameSession = (function() {
                 }
             }
             renderLocationListButton();
+            
+            // Initialize time limit settings
+            if (state.isHost) {
+                const timeDuration = game?.settings?.timeDuration || 30;
+                if (ui.timeLimitInput) {
+                    ui.timeLimitInput.value = timeDuration;
+                    // Trigger display update
+                    if (ui.timeLimitDisplay) {
+                        if (timeDuration < 60) {
+                            ui.timeLimitDisplay.textContent = `${timeDuration} min`;
+                        } else {
+                            const hours = Math.floor(timeDuration / 60);
+                            const remainingMinutes = timeDuration % 60;
+                            if (remainingMinutes === 0) {
+                                ui.timeLimitDisplay.textContent = `${hours} hr`;
+                            } else {
+                                ui.timeLimitDisplay.textContent = `${hours} hr ${remainingMinutes} min`;
+                            }
+                        }
+                    }
+                }
+                
+                // Ensure time limit is set (required)
+                if (!game?.settings?.timeLimit) {
+                    await window.GameManager.updateGameSettings(gameId, {
+                        timeLimit: true,
+                        timeDuration: timeDuration
+                    });
+                }
+            }
         } catch (error) {
         }
     }
@@ -1051,6 +1090,40 @@ const GameSession = (function() {
             // Update UI for all players
             renderLocationListButton();
         } catch (error) {
+        }
+    }
+    
+    /**
+     * Handle time limit change
+     */
+    async function handleTimeLimitChange(e) {
+        if (!state.isHost || !state.currentRoom) return;
+        
+        const minutes = parseInt(e.target.value) || 30;
+        
+        // Update display
+        if (ui.timeLimitDisplay) {
+            if (minutes < 60) {
+                ui.timeLimitDisplay.textContent = `${minutes} min`;
+            } else {
+                const hours = Math.floor(minutes / 60);
+                const remainingMinutes = minutes % 60;
+                if (remainingMinutes === 0) {
+                    ui.timeLimitDisplay.textContent = `${hours} hr`;
+                } else {
+                    ui.timeLimitDisplay.textContent = `${hours} hr ${remainingMinutes} min`;
+                }
+            }
+        }
+        
+        // Save to Firebase - time limit is always enabled and required
+        try {
+            await window.GameManager.updateGameSettings(state.currentRoom, {
+                timeLimit: true,
+                timeDuration: minutes
+            });
+        } catch (error) {
+            console.error('Failed to update time limit:', error);
         }
     }
     

@@ -1096,6 +1096,17 @@ function setupEventListeners() {
                 leaveGameBtn.textContent = 'Leaving...';
                 
                 // Use GameManager to leave
+                // Stop and cleanup timer
+                if (AppState.gameTimer) {
+                    AppState.gameTimer.stop();
+                    AppState.gameTimer.destroy();
+                    AppState.gameTimer = null;
+                }
+                const timerDisplay = document.getElementById('gameTimerDisplay');
+                if (timerDisplay) {
+                    timerDisplay.style.display = 'none';
+                }
+                
                 const result = await window.GameManager.leaveGame(gameId, currentUser.username);
                 
                 if (result.success) {
@@ -2508,6 +2519,63 @@ function escapeHtml(text) {
 // ==================== GAME STATUS HANDLING ====================
 
 /**
+ * Initialize and display game timer
+ * @param {string} gameId - The game ID
+ * @param {object} gameData - Full game data from Firebase
+ */
+function initializeGameTimer(gameId, gameData) {
+    if (!window.Timer) {
+        console.warn('Timer module not loaded');
+        return;
+    }
+    
+    const timerDisplay = document.getElementById('gameTimerDisplay');
+    const timerValue = document.getElementById('timerValue');
+    
+    if (!timerDisplay || !timerValue) {
+        return;
+    }
+    
+    // Show timer display
+    timerDisplay.style.display = 'block';
+    
+    // Create timer instance
+    const timer = window.Timer.createFromGame(
+        gameData,
+        (remainingMs) => {
+            // Update display every second
+            if (timerValue && timer) {
+                timerValue.textContent = timer.formatTime(remainingMs);
+                
+                // Update urgency styling
+                const urgency = timer.getUrgencyLevel();
+                timerDisplay.className = 'game-timer-display';
+                if (urgency === 'warning') {
+                    timerDisplay.classList.add('warning');
+                } else if (urgency === 'critical') {
+                    timerDisplay.classList.add('critical');
+                }
+            }
+        },
+        () => {
+            // Timer expired
+            if (timerValue) {
+                timerValue.textContent = '0:00';
+            }
+            timerDisplay.classList.add('critical');
+            showToast('Time is up!', 'error');
+        }
+    );
+    
+    if (timer && gameData.startedAt) {
+        timer.start(gameData.startedAt);
+    }
+    
+    // Store timer reference for cleanup
+    AppState.gameTimer = timer;
+}
+
+/**
  * Handle game started event - called when game transitions to in_progress
  * @param {string} gameId - The game ID
  * @param {object} gameData - Full game data from Firebase
@@ -2533,6 +2601,11 @@ function onGameStarted(gameId, gameData) {
     // Start location tracking automatically when game starts
     if (!AppState.isTracking) {
         startTracking();
+    }
+    
+    // Initialize and display game timer
+    if (gameData?.settings?.timeLimit && gameData?.settings?.timeDuration && gameData?.startedAt) {
+        initializeGameTimer(gameId, gameData);
     }
     
     // Dispatch event for other modules (game timer, visibility controller, etc.)
