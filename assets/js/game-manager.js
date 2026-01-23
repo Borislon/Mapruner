@@ -13,8 +13,8 @@ const TeamType = {
 };
 
 const DEFAULT_GAME_SETTINGS = {
-    timeLimit: false,
-    timeDuration: 60, // minutes
+    timeLimit: true, // Always enabled, required
+    timeDuration: 5, // minutes (default 5 minutes)
     teamAssignment: 'random', // 'random' | 'manual'
     hiderLandmarkMode: 'same', // 'same' | 'unique'
     seekerVisibleLandmarks: 0,

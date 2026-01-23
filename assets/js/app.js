@@ -2586,12 +2586,25 @@ function initializeGameTimer(gameId, gameData) {
         return;
     }
     
-    // Show timer display
+    // Always show timer display when game is in progress
     timerDisplay.style.display = 'block';
+    
+    // Use default 5 minutes if timeDuration not set
+    const timeDuration = gameData?.settings?.timeDuration || 5;
+    
+    // Ensure gameData has timeLimit and timeDuration
+    const timerGameData = {
+        ...gameData,
+        settings: {
+            ...gameData.settings,
+            timeLimit: true,
+            timeDuration: timeDuration
+        }
+    };
     
     // Create timer instance
     const timer = window.Timer.createFromGame(
-        gameData,
+        timerGameData,
         (remainingMs) => {
             // Update display every second
             if (timerValue && timer) {
@@ -2666,10 +2679,24 @@ function onGameStarted(gameId, gameData) {
         startTracking();
     }
     
-    // Initialize and display game timer
-    if (gameData?.settings?.timeLimit && gameData?.settings?.timeDuration && gameData?.startedAt) {
-        initializeGameTimer(gameId, gameData);
+    // Initialize and display game timer (always show if game is in progress)
+    // Use default 5 minutes if not set
+    const timeDuration = gameData?.settings?.timeDuration || 5;
+    if (gameData?.startedAt) {
+        // Ensure timeLimit is true and timeDuration is set
+        const timerGameData = {
+            ...gameData,
+            settings: {
+                ...gameData.settings,
+                timeLimit: true,
+                timeDuration: timeDuration
+            }
+        };
+        initializeGameTimer(gameId, timerGameData);
     }
+    
+    // Always show Teams panel when game is in progress
+    initializeTeamListSection(gameId, gameData);
     
     // Dispatch event for other modules (game timer, visibility controller, etc.)
     window.dispatchEvent(new CustomEvent('gameInProgress', {
@@ -3023,8 +3050,22 @@ window.addEventListener('gameInProgress', async (event) => {
     // Refresh POI markers visibility
     refreshPoiMarkersVisibility();
     
-    // Initialize team list section
+    // Always initialize team list section when game is in progress
     initializeTeamListSection(gameId, gameData);
+    
+    // Ensure timer is shown (will use default 5 min if not set)
+    if (gameData?.startedAt) {
+        const timeDuration = gameData?.settings?.timeDuration || 5;
+        const timerGameData = {
+            ...gameData,
+            settings: {
+                ...gameData.settings,
+                timeLimit: true,
+                timeDuration: timeDuration
+            }
+        };
+        initializeGameTimer(gameId, timerGameData);
+    }
     
     if (gameMode === 'landmarks') {
         initializeLandmarksSection(gameId, gameData);

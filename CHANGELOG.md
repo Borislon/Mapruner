@@ -2,6 +2,60 @@
 
 ## 2026-01-19
 
+### Fix: Default Timer and Teams Panel Visibility
+
+Fixed timer and Teams panel visibility issues. Timer now defaults to 5 minutes and is always shown above the Teams panel when game is in progress.
+
+#### Changes
+
+1. **Default Timer Set to 5 Minutes**:
+   - Changed default timer from 60 minutes to 5 minutes
+   - Timer is always enabled by default when creating a game
+   - Timer slider in lobby now defaults to 5 minutes instead of 30
+
+2. **Timer Always Visible Above Teams Panel**:
+   - Timer is now always displayed above the Teams panel when game is in progress
+   - Timer uses default 5 minutes if not explicitly set
+   - Timer no longer disappears if not chosen - always shows with default
+
+3. **Teams Panel Always Visible During Game**:
+   - Fixed Teams panel visibility - now always shows when game status is 'in_progress'
+   - Teams panel is properly initialized when game starts
+   - Both timer and Teams panel are shown together above the game sections
+
+4. **Error Message for Missing Timer**:
+   - Error message still shows if trying to start game without timer (though default is now set)
+   - Error message: "Please set a time limit (2 min - 2 hours) before starting the game"
+   - Time limit input is highlighted in red when validation fails
+
+#### File Changes
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Updated `DEFAULT_GAME_SETTINGS` to have `timeLimit: true` and `timeDuration: 5` (default 5 minutes)
+
+- **[index.html](index.html)**:
+  - Changed default timer slider value from 30 to 5 minutes
+  - Updated default display text from "30 min" to "5 min"
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Updated default time duration from 30 to 5 minutes in lobby initialization
+  - Ensured time limit is always set when showing lobby
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Updated `initializeGameTimer()` to always use default 5 minutes if not set
+  - Timer now always shows when game is in progress (uses default if needed)
+  - Teams panel initialization ensures it's always shown when game is active
+  - Added timer initialization in `gameInProgress` event listener
+
+#### User Experience
+
+- **Default Timer**: Games now start with 5-minute timer by default
+- **Always Visible**: Timer and Teams panel always appear when game is active
+- **Clear Display**: Timer is prominently displayed above Teams panel
+- **No Missing Elements**: Users will always see timer and Teams panel during gameplay
+
+---
+
 ### Feature: Game End Screen and Timer-Based Game Ending
 
 Added game end functionality when timer hits zero, with an end screen showing the winning team. Also improved lobby modal to be scrollable with fixed height.

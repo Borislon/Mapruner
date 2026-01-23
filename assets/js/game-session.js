@@ -547,7 +547,7 @@ const GameSession = (function() {
             
             // Initialize time limit settings
             if (state.isHost) {
-                const timeDuration = game?.settings?.timeDuration || 30;
+                const timeDuration = game?.settings?.timeDuration || 5;
                 if (ui.timeLimitInput) {
                     ui.timeLimitInput.value = timeDuration;
                     // Trigger display update
@@ -566,8 +566,8 @@ const GameSession = (function() {
                     }
                 }
                 
-                // Ensure time limit is set (required)
-                if (!game?.settings?.timeLimit) {
+                // Ensure time limit is set (required) - always set to default 5 min if not set
+                if (!game?.settings?.timeLimit || !game?.settings?.timeDuration) {
                     await window.GameManager.updateGameSettings(gameId, {
                         timeLimit: true,
                         timeDuration: timeDuration
