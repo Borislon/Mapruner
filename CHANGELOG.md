@@ -2,6 +2,79 @@
 
 ## 2026-01-19
 
+### Feature: Game End Screen and Timer-Based Game Ending
+
+Added game end functionality when timer hits zero, with an end screen showing the winning team. Also improved lobby modal to be scrollable with fixed height.
+
+#### Changes
+
+1. **Game End Screen**:
+   - Added game end modal that displays when timer expires or game ends
+   - Shows "The [Color] Team wins!" message with team color styling
+   - Blue Team (Hiders) wins: Blue styling
+   - Red Team (Seekers) wins: Red styling
+   - Modal appears to all players when game ends
+   - Close button to dismiss the end screen
+
+2. **Timer Expiration Handling**:
+   - When timer hits zero, game automatically ends
+   - Seekers (Red Team) win when time runs out (per game rules)
+   - Timer callback now ends the game via `GameManager.endGame()`
+   - End screen automatically shown to all players
+
+3. **Game End Event Listening**:
+   - Added `handleGameEnded()` function in game-session.js
+   - Listens for game status change to 'finished'
+   - Shows end screen to all players when game ends (not just timer expiration)
+   - Supports game ending from any win condition (landmarks, elimination, or time)
+
+4. **Lobby Modal Improvements**:
+   - Made lobby modal scrollable with fixed max-height (85vh)
+   - Modal no longer grows taller when adding new settings
+   - Content sections are flex-shrink: 0 to maintain proper layout
+   - Scrollbar appears when content exceeds viewport height
+
+5. **Time Limit Validation UI**:
+   - Added validation check before starting game
+   - Host cannot start game without setting time limit
+   - Error message: "Please set a time limit (2 min - 2 hours) before starting the game"
+   - Time limit input highlighted in red when validation fails
+   - Visual feedback helps host understand requirement
+
+#### File Changes
+
+- **[index.html](index.html)**:
+  - Added game end modal with winner display
+  - Modal shows team color and winning message
+
+- **[assets/css/styles.css](assets/css/styles.css)**:
+  - Added `.game-end-modal` styles with centered content
+  - Added `.game-end-message` with team color variants (blue-team, red-team)
+  - Updated `.game-lobby-modal` to be scrollable with fixed max-height
+  - Added flex-shrink: 0 to lobby sections to prevent compression
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added `showGameEndScreen()` function to display end screen
+  - Updated timer `onEnd` callback to end game and show screen
+  - Exposed `showGameEndScreen` globally for GameSession access
+  - Timer now calls `GameManager.endGame()` when time expires
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added `handleGameEnded()` function to handle game end events
+  - Listens for game status 'finished' in game listener
+  - Added time limit validation in `handleReadyClick()` before starting game
+  - Shows error message and highlights time input if limit not set
+
+#### User Experience
+
+- **Clear End State**: Players see who won when game ends
+- **Automatic Ending**: Timer expiration automatically ends game
+- **Better Lobby UX**: Lobby modal scrolls instead of growing too tall
+- **Validation Feedback**: Host gets clear feedback if time limit not set
+- **Consistent Experience**: All players see end screen simultaneously
+
+---
+
 ### Feature: Mandatory Time Limit for Games
 
 Added a mandatory time limit setting for games. Hosts must set a time limit between 2 minutes and 2 hours before starting a game. The timer is displayed above the Teams panel for all players during active games.

@@ -623,6 +623,11 @@ const GameSession = (function() {
                     handleGameStarted(gameData);
                 }
                 
+                // If game ended, show end screen
+                if (gameData.status === 'finished' && gameData.winner) {
+                    handleGameEnded(gameData);
+                }
+                
                 // Dispatch gameDataUpdated for visibility updates (status, settings changes)
                 window.dispatchEvent(new CustomEvent('gameDataUpdated', {
                     detail: { gameId, gameData }
@@ -1178,6 +1183,26 @@ const GameSession = (function() {
             }
 
             if (state.isHost) {
+                // Check if time limit is set before starting
+                try {
+                    const game = await window.GameManager.getGame(state.currentRoom);
+                    if (!game?.settings?.timeLimit || !game?.settings?.timeDuration) {
+                        showError('Please set a time limit (2 min - 2 hours) before starting the game');
+                        // Highlight time limit input
+                        if (ui.timeLimitInput) {
+                            ui.timeLimitInput.style.border = '2px solid #f44336';
+                            setTimeout(() => {
+                                if (ui.timeLimitInput) {
+                                    ui.timeLimitInput.style.border = '';
+                                }
+                            }, 2000);
+                        }
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Error checking time limit:', error);
+                }
+                
                 // Host clicking ready = start the game immediately
                 state.isReady = true;
                 updateLobbyReadyButton();
@@ -1196,6 +1221,18 @@ const GameSession = (function() {
                     // Check if error is about missing locations
                     if (result.error === 'NO_LOCATIONS' || (result.error && result.error.includes('location'))) {
                         showLocationRequiredMessage();
+                    } else if (result.errorType === 'timeLimit' || (result.error && result.error.includes('time limit'))) {
+                        // Time limit error
+                        showError('Please set a time limit (2 min - 2 hours) before starting the game');
+                        // Highlight time limit input
+                        if (ui.timeLimitInput) {
+                            ui.timeLimitInput.style.border = '2px solid #f44336';
+                            setTimeout(() => {
+                                if (ui.timeLimitInput) {
+                                    ui.timeLimitInput.style.border = '';
+                                }
+                            }, 2000);
+                        }
                     } else {
                         showError('Failed to start game: ' + (result.error || 'Unknown error'));
                     }
@@ -1333,6 +1370,20 @@ const GameSession = (function() {
     /**
      * Handle game transitioning to in_progress
      */
+    function handleGameEnded(gameData) {
+        // Show end game screen to all players
+        if (typeof window.showGameEndScreen === 'function' && gameData.winner) {
+            const winner = gameData.winner; // 'hiders' or 'seekers'
+            const reason = gameData.endedReason || 'Game ended';
+            window.showGameEndScreen(winner, reason);
+        }
+        
+        // Dispatch custom event
+        window.dispatchEvent(new CustomEvent('gameEnded', {
+            detail: { gameId: state.currentRoom, gameData }
+        }));
+    }
+    
     function handleGameStarted(gameData) {
         // Hide the lobby modal
         hideLobbyModal();

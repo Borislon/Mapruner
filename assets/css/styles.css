@@ -2068,6 +2068,31 @@ body {
 /* Game Lobby Modal */
 .game-lobby-modal {
     max-width: 50%;
+    max-height: 85vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.game-lobby-modal .modal-header {
+    flex-shrink: 0;
+}
+
+.game-lobby-modal .room-code-section {
+    flex-shrink: 0;
+}
+
+.game-lobby-modal .lobby-teams-section {
+    flex-shrink: 0;
+}
+
+.game-lobby-modal .game-settings-section {
+    flex-shrink: 0;
+}
+
+.game-lobby-modal .lobby-actions {
+    flex-shrink: 0;
+    margin-top: auto;
 }
 
 .game-lobby-modal .modal-header {
@@ -2080,6 +2105,51 @@ body {
 
 .game-lobby-modal .modal-header h2 {
     margin: 0;
+}
+
+/* Game End Modal */
+.game-end-modal {
+    max-width: 400px;
+    text-align: center;
+}
+
+.game-end-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 2rem 1rem;
+}
+
+.game-end-icon {
+    font-size: 4rem;
+    line-height: 1;
+}
+
+.game-end-modal h2 {
+    margin: 0;
+    font-size: 2rem;
+    color: var(--text-primary);
+}
+
+.game-end-message {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    padding: 1rem 2rem;
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    border: 2px solid var(--primary-color);
+}
+
+.game-end-message.blue-team {
+    color: #2196F3;
+    border-color: #2196F3;
+}
+
+.game-end-message.red-team {
+    color: #f44336;
+    border-color: #f44336;
 }
 
 .modal-close-btn {

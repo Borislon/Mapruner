@@ -2519,6 +2519,56 @@ function escapeHtml(text) {
 // ==================== GAME STATUS HANDLING ====================
 
 /**
+ * Show game end screen
+ * @param {string} winner - 'hiders' | 'seekers'
+ * @param {string} reason - Win reason
+ */
+function showGameEndScreen(winner, reason) {
+    const endModal = document.getElementById('gameEndModal');
+    const endTitle = document.getElementById('gameEndTitle');
+    const endMessage = document.getElementById('gameEndMessage');
+    const endIcon = document.getElementById('gameEndIcon');
+    const endCloseBtn = document.getElementById('gameEndCloseBtn');
+    
+    if (!endModal || !endMessage) {
+        return;
+    }
+    
+    // Determine team color and name
+    const isBlueTeam = winner === 'hiders';
+    const teamColor = isBlueTeam ? 'Blue' : 'Red';
+    const teamName = isBlueTeam ? 'Blue Team' : 'Red Team';
+    
+    // Update message
+    if (endMessage) {
+        endMessage.textContent = `The ${teamColor} Team wins!`;
+        endMessage.className = 'game-end-message';
+        if (isBlueTeam) {
+            endMessage.classList.add('blue-team');
+        } else {
+            endMessage.classList.add('red-team');
+        }
+    }
+    
+    // Update icon
+    if (endIcon) {
+        endIcon.textContent = isBlueTeam ? '🔵' : '🔴';
+    }
+    
+    // Show modal
+    endModal.classList.add('active');
+    endModal.setAttribute('aria-hidden', 'false');
+    
+    // Close button handler
+    if (endCloseBtn) {
+        endCloseBtn.onclick = () => {
+            endModal.classList.remove('active');
+            endModal.setAttribute('aria-hidden', 'true');
+        };
+    }
+}
+
+/**
  * Initialize and display game timer
  * @param {string} gameId - The game ID
  * @param {object} gameData - Full game data from Firebase
@@ -2557,13 +2607,26 @@ function initializeGameTimer(gameId, gameData) {
                 }
             }
         },
-        () => {
-            // Timer expired
+        async () => {
+            // Timer expired - end the game
             if (timerValue) {
                 timerValue.textContent = '0:00';
             }
             timerDisplay.classList.add('critical');
-            showToast('Time is up!', 'error');
+            
+            // End the game - Seekers win when time runs out
+            try {
+                const result = await window.GameManager.endGame(gameId, 'seekers', 'Time ran out - Red Team wins!');
+                if (result.success) {
+                    // Show end game screen
+                    showGameEndScreen('seekers', 'Time ran out');
+                } else {
+                    showToast('Time is up! Red Team wins!', 'error');
+                }
+            } catch (error) {
+                console.error('Error ending game:', error);
+                showToast('Time is up! Red Team wins!', 'error');
+            }
         }
     );
     
@@ -2699,6 +2762,9 @@ window.addEventListener('gameDataUpdated', (event) => {
 
 // Expose onGameStarted for direct calls from GameSession
 window.onGameStarted = onGameStarted;
+
+// Expose showGameEndScreen for GameSession
+window.showGameEndScreen = showGameEndScreen;
 
 // ==================== GAME LANDMARKS UI ====================
 
