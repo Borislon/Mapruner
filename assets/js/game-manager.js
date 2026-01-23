@@ -13,8 +13,8 @@ const TeamType = {
 };
 
 const DEFAULT_GAME_SETTINGS = {
-    timeLimit: true, // Always enabled, required
-    timeDuration: 5, // minutes (default 5 minutes)
+    timeLimit: false,
+    timeDuration: 60, // minutes
     teamAssignment: 'random', // 'random' | 'manual'
     hiderLandmarkMode: 'same', // 'same' | 'unique'
     seekerVisibleLandmarks: 0,
@@ -366,19 +366,9 @@ function canStartGame(game, hostOnlyStart = true) {
         return { canStart: false, reason: 'NO_LOCATIONS', errorType: 'locations' };
     }
     
-    // ALWAYS require time limit (mandatory requirement)
-    if (!game.settings?.timeLimit || !game.settings?.timeDuration) {
-        return { canStart: false, reason: 'Time limit must be set (2 min - 2 hours)', errorType: 'timeLimit' };
-    }
-    
-    const timeDuration = game.settings.timeDuration;
-    if (timeDuration < 2 || timeDuration > 120) {
-        return { canStart: false, reason: 'Time limit must be between 2 minutes and 2 hours', errorType: 'timeLimit' };
-    }
-    
-    // For host-only start mode, we skip team/landmark requirements (but location list and time limit are still required above)
+    // For host-only start mode, we skip team/landmark requirements (but location list is still required above)
     if (hostOnlyStart) {
-        // Just need at least one player (the host), location list, and time limit
+        // Just need at least one player (the host) and location list
         return { canStart: true, reason: 'Ready to start (host-only mode)' };
     }
     

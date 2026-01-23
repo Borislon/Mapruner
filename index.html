@@ -95,11 +95,6 @@
 
                 <!-- Team List Section (shown during active game) -->
                 <section class="team-list-section" id="teamListSection" style="display: none;">
-                    <!-- Game Timer Display -->
-                    <div class="game-timer-display" id="gameTimerDisplay" style="display: none;">
-                        <div class="timer-label">⏱️ Time Remaining</div>
-                        <div class="timer-value" id="timerValue">--:--</div>
-                    </div>
                     <h2>👥 Teams</h2>
                     <div class="team-list-buttons">
                         <button type="button" class="btn btn-team btn-blue-team" id="showBlueTeamBtn" data-team="hiders">
@@ -392,25 +387,6 @@
                     </div>
                 </div>
                 </div>
-                
-                <!-- Time Settings Square (Full Width) -->
-                <div class="settings-square settings-square-time">
-                    <div class="settings-square-header">
-                        <h3 class="settings-square-title">⏱️ Time Limit</h3>
-                    </div>
-                    <div class="settings-square-content">
-                        <div class="time-settings-controls">
-                            <div class="time-range-container">
-                                <label for="timeLimitInput" class="control-label">Duration: <span id="timeLimitDisplay">5 min</span></label>
-                                <input type="range" id="timeLimitInput" min="2" max="120" value="5" step="1">
-                                <div class="time-range-labels">
-                                    <span>2 min</span>
-                                    <span>2 hours</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
             
             <!-- Lobby Actions -->
@@ -621,18 +597,6 @@
         </div>
     </div>
 
-    <!-- Game End Modal -->
-    <div class="modal-overlay" id="gameEndModal" aria-hidden="true">
-        <div class="modal-card game-end-modal" role="dialog" aria-modal="true" aria-labelledby="gameEndTitle">
-            <div class="game-end-content">
-                <div class="game-end-icon" id="gameEndIcon">🏆</div>
-                <h2 id="gameEndTitle">Game Over</h2>
-                <div class="game-end-message" id="gameEndMessage">The Blue Team wins!</div>
-                <button type="button" class="btn btn-primary" id="gameEndCloseBtn">Close</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Game Choice Modal (shown after login) -->
     <div class="modal-overlay" id="gameChoiceModal" aria-hidden="true">
         <div class="modal-card game-choice-modal" role="dialog" aria-modal="true" aria-labelledby="gameChoiceTitle">
@@ -688,7 +652,6 @@
     <script src="assets/js/database.js?v=1.1"></script>
     <script src="assets/js/geolocation.js?v=1.1"></script>
     <script src="assets/js/maps.js?v=1.1"></script>
-    <script src="assets/js/game-timer.js?v=1.1"></script>
     <script src="assets/js/game-manager.js?v=1.1"></script>
     <script src="assets/js/team-manager.js?v=1.1"></script>
     <script src="assets/js/location-sets-manager.js?v=1.1"></script>

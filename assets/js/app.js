@@ -1096,17 +1096,6 @@ function setupEventListeners() {
                 leaveGameBtn.textContent = 'Leaving...';
                 
                 // Use GameManager to leave
-                // Stop and cleanup timer
-                if (AppState.gameTimer) {
-                    AppState.gameTimer.stop();
-                    AppState.gameTimer.destroy();
-                    AppState.gameTimer = null;
-                }
-                const timerDisplay = document.getElementById('gameTimerDisplay');
-                if (timerDisplay) {
-                    timerDisplay.style.display = 'none';
-                }
-                
                 const result = await window.GameManager.leaveGame(gameId, currentUser.username);
                 
                 if (result.success) {
@@ -2519,139 +2508,6 @@ function escapeHtml(text) {
 // ==================== GAME STATUS HANDLING ====================
 
 /**
- * Show game end screen
- * @param {string} winner - 'hiders' | 'seekers'
- * @param {string} reason - Win reason
- */
-function showGameEndScreen(winner, reason) {
-    const endModal = document.getElementById('gameEndModal');
-    const endTitle = document.getElementById('gameEndTitle');
-    const endMessage = document.getElementById('gameEndMessage');
-    const endIcon = document.getElementById('gameEndIcon');
-    const endCloseBtn = document.getElementById('gameEndCloseBtn');
-    
-    if (!endModal || !endMessage) {
-        return;
-    }
-    
-    // Determine team color and name
-    const isBlueTeam = winner === 'hiders';
-    const teamColor = isBlueTeam ? 'Blue' : 'Red';
-    const teamName = isBlueTeam ? 'Blue Team' : 'Red Team';
-    
-    // Update message
-    if (endMessage) {
-        endMessage.textContent = `The ${teamColor} Team wins!`;
-        endMessage.className = 'game-end-message';
-        if (isBlueTeam) {
-            endMessage.classList.add('blue-team');
-        } else {
-            endMessage.classList.add('red-team');
-        }
-    }
-    
-    // Update icon
-    if (endIcon) {
-        endIcon.textContent = isBlueTeam ? '🔵' : '🔴';
-    }
-    
-    // Show modal
-    endModal.classList.add('active');
-    endModal.setAttribute('aria-hidden', 'false');
-    
-    // Close button handler
-    if (endCloseBtn) {
-        endCloseBtn.onclick = () => {
-            endModal.classList.remove('active');
-            endModal.setAttribute('aria-hidden', 'true');
-        };
-    }
-}
-
-/**
- * Initialize and display game timer
- * @param {string} gameId - The game ID
- * @param {object} gameData - Full game data from Firebase
- */
-function initializeGameTimer(gameId, gameData) {
-    if (!window.Timer) {
-        console.warn('Timer module not loaded');
-        return;
-    }
-    
-    const timerDisplay = document.getElementById('gameTimerDisplay');
-    const timerValue = document.getElementById('timerValue');
-    
-    if (!timerDisplay || !timerValue) {
-        return;
-    }
-    
-    // Always show timer display when game is in progress
-    timerDisplay.style.display = 'block';
-    
-    // Use default 5 minutes if timeDuration not set
-    const timeDuration = gameData?.settings?.timeDuration || 5;
-    
-    // Ensure gameData has timeLimit and timeDuration
-    const timerGameData = {
-        ...gameData,
-        settings: {
-            ...gameData.settings,
-            timeLimit: true,
-            timeDuration: timeDuration
-        }
-    };
-    
-    // Create timer instance
-    const timer = window.Timer.createFromGame(
-        timerGameData,
-        (remainingMs) => {
-            // Update display every second
-            if (timerValue && timer) {
-                timerValue.textContent = timer.formatTime(remainingMs);
-                
-                // Update urgency styling
-                const urgency = timer.getUrgencyLevel();
-                timerDisplay.className = 'game-timer-display';
-                if (urgency === 'warning') {
-                    timerDisplay.classList.add('warning');
-                } else if (urgency === 'critical') {
-                    timerDisplay.classList.add('critical');
-                }
-            }
-        },
-        async () => {
-            // Timer expired - end the game
-            if (timerValue) {
-                timerValue.textContent = '0:00';
-            }
-            timerDisplay.classList.add('critical');
-            
-            // End the game - Seekers win when time runs out
-            try {
-                const result = await window.GameManager.endGame(gameId, 'seekers', 'Time ran out - Red Team wins!');
-                if (result.success) {
-                    // Show end game screen
-                    showGameEndScreen('seekers', 'Time ran out');
-                } else {
-                    showToast('Time is up! Red Team wins!', 'error');
-                }
-            } catch (error) {
-                console.error('Error ending game:', error);
-                showToast('Time is up! Red Team wins!', 'error');
-            }
-        }
-    );
-    
-    if (timer && gameData.startedAt) {
-        timer.start(gameData.startedAt);
-    }
-    
-    // Store timer reference for cleanup
-    AppState.gameTimer = timer;
-}
-
-/**
  * Handle game started event - called when game transitions to in_progress
  * @param {string} gameId - The game ID
  * @param {object} gameData - Full game data from Firebase
@@ -2678,25 +2534,6 @@ function onGameStarted(gameId, gameData) {
     if (!AppState.isTracking) {
         startTracking();
     }
-    
-    // Initialize and display game timer (always show if game is in progress)
-    // Use default 5 minutes if not set
-    const timeDuration = gameData?.settings?.timeDuration || 5;
-    if (gameData?.startedAt) {
-        // Ensure timeLimit is true and timeDuration is set
-        const timerGameData = {
-            ...gameData,
-            settings: {
-                ...gameData.settings,
-                timeLimit: true,
-                timeDuration: timeDuration
-            }
-        };
-        initializeGameTimer(gameId, timerGameData);
-    }
-    
-    // Always show Teams panel when game is in progress
-    initializeTeamListSection(gameId, gameData);
     
     // Dispatch event for other modules (game timer, visibility controller, etc.)
     window.dispatchEvent(new CustomEvent('gameInProgress', {
@@ -2789,9 +2626,6 @@ window.addEventListener('gameDataUpdated', (event) => {
 
 // Expose onGameStarted for direct calls from GameSession
 window.onGameStarted = onGameStarted;
-
-// Expose showGameEndScreen for GameSession
-window.showGameEndScreen = showGameEndScreen;
 
 // ==================== GAME LANDMARKS UI ====================
 
@@ -3050,22 +2884,8 @@ window.addEventListener('gameInProgress', async (event) => {
     // Refresh POI markers visibility
     refreshPoiMarkersVisibility();
     
-    // Always initialize team list section when game is in progress
+    // Initialize team list section
     initializeTeamListSection(gameId, gameData);
-    
-    // Ensure timer is shown (will use default 5 min if not set)
-    if (gameData?.startedAt) {
-        const timeDuration = gameData?.settings?.timeDuration || 5;
-        const timerGameData = {
-            ...gameData,
-            settings: {
-                ...gameData.settings,
-                timeLimit: true,
-                timeDuration: timeDuration
-            }
-        };
-        initializeGameTimer(gameId, timerGameData);
-    }
     
     if (gameMode === 'landmarks') {
         initializeLandmarksSection(gameId, gameData);
