@@ -2,6 +2,34 @@
 
 ## 2026-01-19
 
+### Feature: Hide Session POIs Panel When Game Starts
+
+The Session Points of Interest panel is now automatically hidden when a game starts and shown again when the game ends or is left.
+
+#### Changes
+
+1. **POI Section Visibility**:
+   - Session POIs section is hidden when game status changes to `in_progress`
+   - Session POIs section is shown again when leaving a game or when game is in lobby state
+   - Updated `onGameStarted()` to hide POI section when game starts
+   - Updated `clearGameVisibilityState()` to show POI section when game ends
+   - Updated `updateGameVisibilityState()` to handle POI section visibility based on game status
+
+#### File Changes
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Added POI section hiding logic in `onGameStarted()` function
+  - Added POI section showing logic in `clearGameVisibilityState()` function
+  - Added POI section visibility check in `updateGameVisibilityState()` function
+
+#### User Experience
+
+- **Cleaner UI**: POI panel is hidden during active gameplay to reduce clutter
+- **Automatic**: Visibility updates automatically based on game state
+- **Consistent**: POI panel returns when game ends or is left
+
+---
+
 ### Feature: Debug Button Now Admin-Only
 
 The debug button in the bottom right corner is now only visible to admin users. Non-admin users will not see the debug button.

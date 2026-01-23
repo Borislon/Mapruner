@@ -804,6 +804,17 @@ function updateGameVisibilityState(gameId, gameData) {
     // Refresh POI markers visibility when game state changes
     refreshPoiMarkersVisibility();
     
+    // Hide/show Session POIs section based on game status
+    const poiSection = document.querySelector('.poi-section');
+    if (poiSection) {
+        if (visibility.status === 'in_progress') {
+            poiSection.style.display = 'none';
+        } else {
+            // Show in lobby or other states
+            poiSection.style.display = 'block';
+        }
+    }
+    
     // Update game session buttons visibility
     updateGameSessionButtons();
 }
@@ -831,6 +842,12 @@ function clearGameVisibilityState() {
     
     // Refresh POI markers - show all when not in game
     refreshPoiMarkersVisibility();
+    
+    // Show Session POIs section when game ends
+    const poiSection = document.querySelector('.poi-section');
+    if (poiSection) {
+        poiSection.style.display = 'block';
+    }
     
     // Update game session buttons visibility
     updateGameSessionButtons();
@@ -2526,6 +2543,12 @@ function onGameStarted(gameId, gameData) {
         modal.classList.remove('active');
         modal.setAttribute('aria-hidden', 'true');
     });
+    
+    // Hide Session POIs section when game starts
+    const poiSection = document.querySelector('.poi-section');
+    if (poiSection) {
+        poiSection.style.display = 'none';
+    }
     
     // Show game status indicator
     updateStatus('tracking', `Game ${gameId} in progress`);
