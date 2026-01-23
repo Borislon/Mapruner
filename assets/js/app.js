@@ -453,6 +453,28 @@ function updateAdminVisibility() {
             loadAdminPoiList();
         }
     }
+    
+    // Show/hide debug button based on admin status
+    const isAdmin = AppState.currentUser && AppState.currentUser.isAdmin;
+    if (window.DEBUG_MARKERS !== false) {
+        if (isAdmin) {
+            // Create debug button if it doesn't exist
+            if (!document.getElementById('debugToggleBtn')) {
+                createDebugToggleButton();
+            }
+            // Show the button
+            const debugBtn = document.getElementById('debugToggleBtn');
+            if (debugBtn) {
+                debugBtn.style.display = 'block';
+            }
+        } else {
+            // Hide or remove the debug button for non-admins
+            const debugBtn = document.getElementById('debugToggleBtn');
+            if (debugBtn) {
+                debugBtn.style.display = 'none';
+            }
+        }
+    }
 }
 
 // ==================== ADMIN PANEL ====================
@@ -3868,6 +3890,12 @@ function toggleDebugPanel() {
  * Create debug toggle button
  */
 function createDebugToggleButton() {
+    // Only create button if user is admin
+    const isAdmin = AppState.currentUser && AppState.currentUser.isAdmin;
+    if (!isAdmin) {
+        return;
+    }
+    
     if (document.getElementById('debugToggleBtn')) return;
     
     const btn = document.createElement('button');
@@ -3878,24 +3906,18 @@ function createDebugToggleButton() {
     btn.addEventListener('click', toggleDebugPanel);
     document.body.appendChild(btn);
     
-    // Keyboard shortcut
+    // Keyboard shortcut (only for admins)
     document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+        const currentIsAdmin = AppState.currentUser && AppState.currentUser.isAdmin;
+        if (currentIsAdmin && (e.ctrlKey || e.metaKey) && e.key === 'd') {
             e.preventDefault();
             toggleDebugPanel();
         }
     });
 }
 
-// Initialize debug panel on load (only if DEBUG_MARKERS is enabled)
-if (window.DEBUG_MARKERS !== false) {
-    // Wait for DOM to be ready
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', createDebugToggleButton);
-    } else {
-        createDebugToggleButton();
-    }
-}
+// Debug button will be created by updateAdminVisibility() when admin logs in
+// No need to initialize on page load - wait for user authentication
 
 // Register Service Worker with update detection
 registerServiceWorkerWithUpdates();

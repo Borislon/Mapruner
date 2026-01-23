@@ -2,6 +2,34 @@
 
 ## 2026-01-19
 
+### Feature: Debug Button Now Admin-Only
+
+The debug button in the bottom right corner is now only visible to admin users. Non-admin users will not see the debug button.
+
+#### Changes
+
+1. **Admin-Only Debug Button**:
+   - Modified `createDebugToggleButton()` to check admin status before creating the button
+   - Updated `updateAdminVisibility()` to show/hide debug button based on admin status
+   - Debug button is now created only when an admin user logs in
+   - Debug button is hidden/removed when non-admin users are logged in or when admin logs out
+
+#### File Changes
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Updated `createDebugToggleButton()` to check `AppState.currentUser.isAdmin` before creating button
+  - Added debug button visibility logic to `updateAdminVisibility()` function
+  - Removed automatic debug button initialization on page load
+  - Debug button now only appears for authenticated admin users
+
+#### User Experience
+
+- **Security**: Non-admin users cannot access debug tools
+- **Clean UI**: Debug button only appears when needed (for admins)
+- **Dynamic**: Button visibility updates automatically on login/logout
+
+---
+
 ### Improvement: Success Messages Now Display in Green
 
 Updated all success messages to display in green color for better visual feedback.
