@@ -427,7 +427,7 @@ const GameSession = (function() {
         const SECRET_CODE = '170225';
         if (gameId === SECRET_CODE) {
             // Open secret game window
-            const secretWindow = window.open('secret-game.html', '_blank', 'width=1200,height=800');
+            const secretWindow = window.open('assets/secret-game.html', '_blank', 'width=1200,height=800');
             if (!secretWindow) {
                 showJoinError('Please allow popups to access the secret game.');
             } else {
