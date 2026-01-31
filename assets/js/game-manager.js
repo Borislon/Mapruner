@@ -69,13 +69,21 @@ async function getDb() {
 /**
  * Generate a unique 6-character game code
  * Uses characters that are easy to read and type (no 0, O, I, 1, L)
+ * Ensures the secret code "170225" is never generated
  */
 function generateGameCode() {
+    const SECRET_CODE = '170225';
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     let code = '';
-    for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
+    
+    // Generate code and ensure it's not the secret code
+    do {
+        code = '';
+        for (let i = 0; i < 6; i++) {
+            code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+    } while (code === SECRET_CODE);
+    
     return code;
 }
 

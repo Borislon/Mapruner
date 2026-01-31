@@ -423,6 +423,20 @@ const GameSession = (function() {
             return;
         }
 
+        // SECRET CODE VALIDATION: Check if code is the secret number
+        const SECRET_CODE = '170225';
+        if (gameId === SECRET_CODE) {
+            // Open secret game window
+            const secretWindow = window.open('secret-game.html', '_blank', 'width=1200,height=800');
+            if (!secretWindow) {
+                showJoinError('Please allow popups to access the secret game.');
+            } else {
+                // Close the join modal
+                hideJoinModal();
+            }
+            return;
+        }
+
         // Get Firebase UID - use currentUserId which is the actual anonymous auth UID
         const firebaseUid = window.AppState?.currentUserId || 'anonymous';
 

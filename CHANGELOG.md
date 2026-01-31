@@ -2,6 +2,50 @@
 
 ## 2026-01-19
 
+### Feature: Secret Game Access via Special Code
+
+Added a secret game mode that can only be accessed by entering a specific code "170225" in the join game menu. This opens a completely separate window that cannot be accessed through any other means.
+
+#### Changes
+
+1. **Secret Code Validation**:
+   - Added validation in `handleJoinSubmit()` to check if the entered code is "170225"
+   - When the secret code is entered, opens `secret-game.html` in a new window
+   - Prevents normal game joining flow when secret code is detected
+
+2. **Game Code Generation Protection**:
+   - Updated `generateGameCode()` to ensure the secret code "170225" is never randomly generated
+   - Uses a do-while loop to regenerate codes if they match the secret code
+
+3. **Secret Game Window**:
+   - Created `secret-game.html` as a separate page accessible only via the secret code
+   - Styled with a distinctive gradient background and welcome message
+
+#### File Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added secret code validation in `handleJoinSubmit()` function
+  - Opens secret game window when code "170225" is entered
+  - Returns early to prevent normal game joining flow
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Updated `generateGameCode()` to exclude secret code "170225"
+  - Added do-while loop to regenerate codes that match the secret code
+
+- **[secret-game.html](secret-game.html)**:
+  - New file: Secret game window accessible only via secret code
+  - Styled welcome page for the secret game mode
+
+#### User Experience
+
+- **Exclusive Access**: Secret game can only be accessed by entering "170225" in join game menu
+- **Separate Window**: Opens in a new window, completely isolated from the main game
+- **Protected Generation**: Regular game codes will never accidentally match the secret code
+
+---
+
+## 2026-01-19
+
 ### Feature: Hide Session POIs Panel When Game Starts
 
 The Session Points of Interest panel is now automatically hidden when a game starts and shown again when the game ends or is left.
