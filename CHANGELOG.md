@@ -12,6 +12,7 @@ Updated secret game window to display a completely blank white page with no cont
 - **Bypass Server Routing**: Uses `about:blank` and writes HTML inline to avoid SPA routing issues that were serving `index.html` instead
 - **Cache Update**: Bumped `CACHE_VERSION` in `service-worker.js` and asset versions in `index.html` to 1.2 to ensure users get the new code
 - **Styling**: Added CSS to ensure the page is completely blank with no margins, padding, or overflow
+- **Cleanup**: Removed unused `secret-game.html` and `assets/secret-game.html` files since implementation now uses inline HTML
 
 #### File Changes
 
@@ -20,9 +21,11 @@ Updated secret game window to display a completely blank white page with no cont
   - Uses `window.open('about:blank')` then `document.write()` to create blank page
   - Completely bypasses server routing and service worker interception
 
-- **[assets/secret-game.html](assets/secret-game.html)**:
-  - File exists but is no longer used (kept for reference)
-  - Implementation now uses inline HTML writing instead
+- **[secret-game.html](secret-game.html)** (DELETED):
+  - Removed unused file - implementation now uses inline HTML writing instead
+
+- **[assets/secret-game.html](assets/secret-game.html)** (DELETED):
+  - Removed unused file - implementation now uses inline HTML writing instead
 
 ---
 
