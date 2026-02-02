@@ -2,6 +2,26 @@
 
 ## 2026-01-19
 
+### Change: Secret Game Window Now Completely Blank
+
+Updated `secret-game.html` to display a completely blank white page with no content when the secret code is entered.
+
+#### Changes
+
+- **Secret Game Window**: Removed all content from `secret-game.html`, leaving only a blank white page
+- **Styling**: Added CSS to ensure the page is completely blank with no margins, padding, or overflow
+
+#### File Changes
+
+- **[secret-game.html](secret-game.html)**:
+  - Removed all visible content (emoji, heading, welcome text)
+  - Added CSS reset to ensure blank appearance
+  - Page now displays as completely empty white screen
+
+---
+
+## 2026-01-19
+
 ### Feature: Secret Game Access via Special Code
 
 Added a secret game mode that can only be accessed by entering a specific code "170225" in the join game menu. This opens a completely separate window that cannot be accessed through any other means.
