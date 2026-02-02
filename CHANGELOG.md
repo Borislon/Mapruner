@@ -4,12 +4,13 @@
 
 ### Change: Secret Game Window Now Completely Blank
 
-Updated secret game window to display a completely blank white page with no content when the secret code is entered. Changed implementation to write HTML directly to window to bypass server routing issues.
+Updated secret game window to display a completely blank white page with no content when the secret code is entered. Changed implementation to write HTML directly to window to bypass server routing issues. Bumped cache version to 1.2 to force update.
 
 #### Changes
 
 - **Secret Game Window**: Now writes blank HTML directly to window using `document.write()` to bypass server routing
 - **Bypass Server Routing**: Uses `about:blank` and writes HTML inline to avoid SPA routing issues that were serving `index.html` instead
+- **Cache Update**: Bumped `CACHE_VERSION` in `service-worker.js` and asset versions in `index.html` to 1.2 to ensure users get the new code
 - **Styling**: Added CSS to ensure the page is completely blank with no margins, padding, or overflow
 
 #### File Changes

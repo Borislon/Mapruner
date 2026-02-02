@@ -3,7 +3,7 @@ importScripts('https://storage.googleapis.com/workbox-cdn/releases/7.0.0/workbox
 // ==================== VERSION MANAGEMENT ====================
 // Update this version number whenever you deploy changes
 // Format: MAJOR.MINOR (e.g., 1.0, 1.1, 2.0)
-const CACHE_VERSION = '1.1';
+const CACHE_VERSION = '1.2';
 const CACHE_PREFIX = 'maprunner';
 
 function getCacheName(baseName) {
