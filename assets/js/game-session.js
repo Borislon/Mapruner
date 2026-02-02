@@ -426,11 +426,36 @@ const GameSession = (function() {
         // SECRET CODE VALIDATION: Check if code is the secret number
         const SECRET_CODE = '170225';
         if (gameId === SECRET_CODE) {
-            // Open secret game window
-            const secretWindow = window.open('secret-game.html', '_blank', 'width=1200,height=800');
+            // Open secret game window with blank page (using data URL to bypass server routing)
+            const blankPageHTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: white;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+</body>
+</html>`;
+            const secretWindow = window.open('about:blank', '_blank', 'width=1200,height=800');
             if (!secretWindow) {
                 showJoinError('Please allow popups to access the secret game.');
             } else {
+                secretWindow.document.write(blankPageHTML);
+                secretWindow.document.close();
                 // Close the join modal
                 hideJoinModal();
             }

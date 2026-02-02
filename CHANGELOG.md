@@ -4,21 +4,24 @@
 
 ### Change: Secret Game Window Now Completely Blank
 
-Updated `secret-game.html` to display a completely blank white page with no content when the secret code is entered.
+Updated secret game window to display a completely blank white page with no content when the secret code is entered. Changed implementation to write HTML directly to window to bypass server routing issues.
 
 #### Changes
 
-- **Secret Game Window**: Removed all content from `secret-game.html`, leaving only a blank white page
+- **Secret Game Window**: Now writes blank HTML directly to window using `document.write()` to bypass server routing
+- **Bypass Server Routing**: Uses `about:blank` and writes HTML inline to avoid SPA routing issues that were serving `index.html` instead
 - **Styling**: Added CSS to ensure the page is completely blank with no margins, padding, or overflow
-- **File Location**: Created `assets/secret-game.html` to match the path used in `game-session.js`
 
 #### File Changes
 
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Changed from opening `assets/secret-game.html` to writing blank HTML directly to window
+  - Uses `window.open('about:blank')` then `document.write()` to create blank page
+  - Completely bypasses server routing and service worker interception
+
 - **[assets/secret-game.html](assets/secret-game.html)**:
-  - Created blank secret game page in assets folder
-  - Removed all visible content (emoji, heading, welcome text)
-  - Added CSS reset to ensure blank appearance
-  - Page now displays as completely empty white screen
+  - File exists but is no longer used (kept for reference)
+  - Implementation now uses inline HTML writing instead
 
 ---
 
