@@ -10,10 +10,12 @@ Updated `secret-game.html` to display a completely blank white page with no cont
 
 - **Secret Game Window**: Removed all content from `secret-game.html`, leaving only a blank white page
 - **Styling**: Added CSS to ensure the page is completely blank with no margins, padding, or overflow
+- **File Location**: Created `assets/secret-game.html` to match the path used in `game-session.js`
 
 #### File Changes
 
-- **[secret-game.html](secret-game.html)**:
+- **[assets/secret-game.html](assets/secret-game.html)**:
+  - Created blank secret game page in assets folder
   - Removed all visible content (emoji, heading, welcome text)
   - Added CSS reset to ensure blank appearance
   - Page now displays as completely empty white screen
