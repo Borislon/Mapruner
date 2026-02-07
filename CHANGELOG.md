@@ -41,17 +41,20 @@ Implemented the full secret game experience: home screen, riddle progression (lo
 
 ## 2026-02-07
 
-### Fix: Accept Additional Secret Code Variant
+### Change: Secret Game Home Screen Added
 
-Allowed the secret game to open for an additional secret code and prevented that new code from being generated as a normal game code.
+Added a dedicated home screen page for the secret game with a description and Start button that launches gameplay.
 
 #### Changes
 
-- **[assets/js/game-session.js](assets/js/game-session.js)**:
-  - Accepts both "170225" and "170226" as secret game codes
+- **[secret-game-home.html](secret-game-home.html)**:
+  - New file: secret game description and start link
 
-- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
-  - Excludes both secret codes from game code generation
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Opens the secret game home screen on secret code entry
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - Supports `?start=1` to auto-start the game when coming from the home screen
 
 ---
 

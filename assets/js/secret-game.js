@@ -337,6 +337,10 @@
         if (ui.timerDisplay) {
             ui.timerDisplay.textContent = '00:00';
         }
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('start') === '1') {
+            startGame();
+        }
     }
 
     document.addEventListener('DOMContentLoaded', init);
