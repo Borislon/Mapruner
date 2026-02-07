@@ -1,5 +1,44 @@
 # Changelog
 
+## 2026-02-07
+
+### Feature: Secret Game Riddle Flow With Timer And Results
+
+Implemented the full secret game experience: home screen, riddle progression (location + word), live timer with penalties, and final results table. Replaced the blank pop-up with a dedicated secret-game page and added standalone UI, styling, and logic.
+
+#### Changes
+
+1. **Secret Game Page**:
+   - Added `secret-game.html` as a standalone page with home, riddle, and end screens
+   - Includes a fixed timer header and result table shell
+
+2. **Riddle Logic + Scoring**:
+   - Added `assets/js/secret-game.js` with static riddle data, flow control, per-riddle timing, and mistake tracking
+   - Word riddles add +1 minute penalty per wrong attempt
+   - Location riddles use geolocation + distance to solve within 15 meters
+
+3. **Secret Game Styling**:
+   - Added `assets/css/secret-game.css` for layout, buttons, feedback states, and table styling
+
+4. **Entry Point Integration**:
+   - Updated secret code handling to open `secret-game.html` instead of a blank page
+
+#### File Changes
+
+- **[secret-game.html](secret-game.html)**:
+  - New file: secret game layout and screen structure
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - New file: riddle data, timer, penalties, and results rendering
+
+- **[assets/css/secret-game.css](assets/css/secret-game.css)**:
+  - New file: secret game styling and responsive layout
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Opens the secret game page when the secret code is entered
+
+---
+
 ## 2026-01-19
 
 ### Change: Secret Game Window Now Completely Blank
