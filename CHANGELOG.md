@@ -39,6 +39,22 @@ Implemented the full secret game experience: home screen, riddle progression (lo
 
 ---
 
+## 2026-02-07
+
+### Fix: Accept Additional Secret Code Variant
+
+Allowed the secret game to open for an additional secret code and prevented that new code from being generated as a normal game code.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Accepts both "170225" and "170226" as secret game codes
+
+- **[assets/js/game-manager.js](assets/js/game-manager.js)**:
+  - Excludes both secret codes from game code generation
+
+---
+
 ## 2026-01-19
 
 ### Change: Secret Game Window Now Completely Blank

@@ -424,8 +424,8 @@ const GameSession = (function() {
         }
 
         // SECRET CODE VALIDATION: Check if code is the secret number
-        const SECRET_CODE = '170225';
-        if (gameId === SECRET_CODE) {
+        const SECRET_CODES = ['170225', '170226'];
+        if (SECRET_CODES.includes(gameId)) {
             const secretGameUrl = new URL('secret-game.html', window.location.origin).toString();
             const secretWindow = window.open(secretGameUrl, '_blank', 'width=1200,height=800');
             if (!secretWindow) {
