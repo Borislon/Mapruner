@@ -75,6 +75,20 @@ Adjusted secret code handling to write the secret game home screen directly into
 
 ---
 
+## 2026-02-07
+
+### Fix: Mobile Secret Game Opens In Same Tab
+
+On mobile devices, the secret game now opens in the current tab to avoid popup permission issues with geolocation.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Mobile user agents navigate directly to `secret-game-home.html`
+  - Desktop keeps the popup-based secret game window
+
+---
+
 ## 2026-01-19
 
 ### Change: Secret Game Window Now Completely Blank

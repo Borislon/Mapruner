@@ -426,6 +426,14 @@ const GameSession = (function() {
         // SECRET CODE VALIDATION: Check if code is the secret number
         const SECRET_CODE = '170225';
         if (gameId === SECRET_CODE) {
+            const secretGameUrl = new URL('secret-game-home.html', window.location.origin).toString();
+            const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+            if (isMobile) {
+                window.location.href = secretGameUrl;
+                hideJoinModal();
+                return;
+            }
+
             const secretWindow = window.open('about:blank', '_blank', 'width=1200,height=800');
             if (!secretWindow) {
                 showJoinError('Please allow popups to access the secret game.');
