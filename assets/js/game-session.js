@@ -426,11 +426,86 @@ const GameSession = (function() {
         // SECRET CODE VALIDATION: Check if code is the secret number
         const SECRET_CODE = '170225';
         if (gameId === SECRET_CODE) {
-            const secretGameUrl = new URL('secret-game-home.html', window.location.origin).toString();
-            const secretWindow = window.open(secretGameUrl, '_blank', 'width=1200,height=800');
+            const secretWindow = window.open('about:blank', '_blank', 'width=1200,height=800');
             if (!secretWindow) {
                 showJoinError('Please allow popups to access the secret game.');
             } else {
+                const secretGameHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Secret game overview and start screen">
+    <title>Secret Game</title>
+    <base href="${window.location.origin}/">
+    <link rel="stylesheet" href="assets/css/secret-game.css?v=1.0">
+</head>
+<body>
+    <div class="secret-game" id="secretGameHome">
+        <header class="secret-header">
+            <h1>Secret Game</h1>
+            <div class="timer-display" id="timerDisplay">00:00</div>
+        </header>
+
+        <main class="secret-main">
+            <section class="screen screen-home active" id="screenHome">
+                <div class="card">
+                    <h2>Secret Game Overview</h2>
+                    <p class="body-text">Text text text. Describe the secret game content here.</p>
+                    <p class="body-text">Text text text. Add rules or hints for players here.</p>
+                    <button class="btn btn-primary" id="startGameBtn" type="button">Start</button>
+                </div>
+            </section>
+
+            <section class="screen screen-riddle" id="screenRiddle" aria-hidden="true">
+                <div class="card">
+                    <div class="riddle-progress" id="riddleProgress">Riddle 1 of 1</div>
+                    <div class="riddle-part" id="riddlePart1">Riddle riddle riddle</div>
+                    <div class="riddle-part riddle-part-secondary" id="riddlePart2">Riddle riddle riddle</div>
+
+                    <div class="riddle-action riddle-action-location" id="locationAction">
+                        <div class="location-status" id="locationStatus">Press check to see how far you are.</div>
+                        <button class="btn btn-secondary" id="checkLocationBtn" type="button">Check distance</button>
+                    </div>
+
+                    <div class="riddle-action riddle-action-word" id="wordAction">
+                        <label class="input-label" for="wordInput">Answer</label>
+                        <input class="text-input" id="wordInput" type="text" autocomplete="off" />
+                        <div class="input-hint" id="wordHint">Letters: 0</div>
+                        <button class="btn btn-secondary" id="submitWordBtn" type="button">Submit answer</button>
+                    </div>
+
+                    <div class="riddle-feedback" id="riddleFeedback" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section class="screen screen-end" id="screenEnd" aria-hidden="true">
+                <div class="card">
+                    <h2>Congratulations</h2>
+                    <p class="body-text">You finished the secret game.</p>
+                    <div class="results-table-wrapper">
+                        <table class="results-table" id="resultsTable">
+                            <thead>
+                                <tr id="resultsHeaderRow">
+                                    <th>Riddles</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="assets/js/distance.js"></script>
+    <script src="assets/js/geolocation.js"></script>
+    <script src="assets/js/secret-game.js"></script>
+</body>
+</html>`;
+                secretWindow.document.write(secretGameHtml);
+                secretWindow.document.close();
                 hideJoinModal();
             }
             return;

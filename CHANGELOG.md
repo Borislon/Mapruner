@@ -58,6 +58,23 @@ Added a dedicated home screen page for the secret game with a description and St
 
 ---
 
+## 2026-02-07
+
+### Fix: Secret Game Home Screen Opens Instead Of Main App
+
+Adjusted secret code handling to write the secret game home screen directly into the popup window, bypassing SPA routing so it no longer loads the main game UI.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Writes the secret game home HTML into an `about:blank` window
+  - Ensures the secret game UI loads even when server routing would serve `index.html`
+
+- **[secret-game-home.html](secret-game-home.html)**:
+  - Mirrors the full secret game UI for reference and static access
+
+---
+
 ## 2026-01-19
 
 ### Change: Secret Game Window Now Completely Blank
