@@ -5,19 +5,20 @@ const CONFIG = {
     // Firebase Configuration
     // Get these from Firebase Console > Project Settings > General > Your apps
     firebase: {
-        apiKey: "AIzaSyCkrG04NHP1Sho8i49Ch4mbzm0mxPSZm7o",
-        authDomain: "maps-c9dfe.firebaseapp.com",
-        databaseURL: "https://maps-c9dfe-default-rtdb.europe-west1.firebasedatabase.app",
-        projectId: "maps-c9dfe",
-        storageBucket: "maps-c9dfe.firebasestorage.app",
-        messagingSenderId: "488341852617",
-        appId: "1:488341852617:web:5187b98de1e471b62d1818"
+        apiKey: "AIzaSyBN2WTPIv1uwssyFwQNvG38dN4Wg929DGU",
+        authDomain: "maprunner-4be36.firebaseapp.com",
+        databaseURL: "https://maprunner-4be36-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "maprunner-4be36",
+        storageBucket: "maprunner-4be36.firebasestorage.app",
+        messagingSenderId: "420289980804",
+        appId: "1:420289980804:web:cf5053924f36163480d5d1",
+        measurementId: "G-E3PTW6PGM9"
     },
     
     // Google Maps API Key
     // Get this from Google Cloud Console > APIs & Services > Credentials
     googleMaps: {
-        apiKey: "AIzaSyAlDsveF-X8ICwKR0YuPuwffHLw-zBvvro"
+        apiKey: "AIzaSyC1fHMoqOPuxR2Kt5aXfJE2_tYso1VpFpo"
     },
     
     // Rate Limiting Configuration

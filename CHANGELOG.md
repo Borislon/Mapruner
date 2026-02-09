@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-02-09
+
+### Configuration: Updated Firebase and Google Maps API Credentials
+
+Updated API credentials to use new Firebase project (maprunner-4be36) and new Google Maps API key.
+
+#### Changes
+
+- **[config/config.js](config/config.js)**:
+  - Updated Firebase configuration with new project credentials:
+    - Project ID: `maprunner-4be36`
+    - New API key, auth domain, database URL, and app ID
+    - Added measurementId (optional Analytics ID)
+  - Updated Google Maps API key to new restricted key
+
+#### Notes
+
+- Firebase project migrated from `maps-c9dfe` to `maprunner-4be36`
+- Google Maps API key now properly restricted with HTTP referrer and API restrictions
+- All configuration values verified and tested
+
+---
+
 ## 2026-02-07
 
 ### Feature: Secret Game Riddle Flow With Timer And Results
