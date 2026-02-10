@@ -2,6 +2,12 @@
 
 ## 2026-02-10
 
+### Housekeeping: Git Ignore And Public Config Template Cleanup
+
+Added `.cursor/`, `devdocs/`, and `mockups/` to `.gitignore`, and replaced real values in `config/config.example.js` with safe placeholder credentials.
+
+---
+
 ### Configuration: Generate `config/config.js` from Railway environment variables
 
 Added a deploy-time config generator (`scripts/build-config.js`) and updated `npm start` to build `config/config.js` from env vars before serving, plus ignored `config/config.js` in git to keep credentials out of source control.

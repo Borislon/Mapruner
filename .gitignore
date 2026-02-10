@@ -1,5 +1,4 @@
 
-
 # OS files
 .DS_Store
 Thumbs.db
@@ -7,6 +6,7 @@ Thumbs.db
 # IDE files
 .vscode/
 .idea/
+.cursor/
 *.swp
 *.swo
 *~
@@ -24,3 +24,6 @@ config/config.js
 *.tmp
 *.temp
 
+# Local docs and mock assets
+devdocs/
+mockups/
