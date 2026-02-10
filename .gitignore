@@ -18,6 +18,7 @@ npm-debug.log*
 # Firebase
 .firebase/
 firebase-debug.log
+config/config.js
 
 # Temporary files
 *.tmp

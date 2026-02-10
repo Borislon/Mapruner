@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-02-10
+
+### Configuration: Generate `config/config.js` from Railway environment variables
+
+Added a deploy-time config generator (`scripts/build-config.js`) and updated `npm start` to build `config/config.js` from env vars before serving, plus ignored `config/config.js` in git to keep credentials out of source control.
+
+---
+
 ## 2026-02-09
 
 ### Configuration: Updated Firebase and Google Maps API Credentials
