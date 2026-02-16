@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-02-16 (Puzzle Grid Fix - Part 2)
+
+### Puzzle Pieces: Match Grid Cell Size
+
+- **Puzzle piece thumbnails**: Increased from 50×50px to 170×140px to match grid cell dimensions
+- **Pieces row container**: Increased min-height from 70px to 150px to accommodate larger pieces
+- **Hover scale**: Reduced from 1.1 to 1.05 for better UX with larger pieces
+- **CSS cache busted**: Bumped `secret-game.css` version to `v=2.2`
+
+---
+
 ## 2026-02-16 (Puzzle Grid Fix)
 
 ### Puzzle Grid: Image Fit & Proportions Fix

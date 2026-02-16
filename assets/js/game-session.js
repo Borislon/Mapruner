@@ -446,7 +446,7 @@ const GameSession = (function() {
     <meta name="description" content="Secret game overview and start screen">
     <title>Secret Game</title>
     <base href="${window.location.origin}/">
-    <link rel="stylesheet" href="assets/css/secret-game.css?v=2.1">
+    <link rel="stylesheet" href="assets/css/secret-game.css?v=2.2">
 </head>
 <body>
     <div class="secret-game" id="secretGameHome">
