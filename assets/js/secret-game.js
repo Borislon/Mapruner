@@ -53,6 +53,7 @@
         ui.wordAction = document.getElementById('wordAction');
         ui.locationStatus = document.getElementById('locationStatus');
         ui.checkLocationBtn = document.getElementById('checkLocationBtn');
+        ui.skipLocationBtn = document.getElementById('skipLocationBtn');
         ui.wordInput = document.getElementById('wordInput');
         ui.wordHint = document.getElementById('wordHint');
         ui.submitWordBtn = document.getElementById('submitWordBtn');
@@ -67,6 +68,9 @@
         }
         if (ui.checkLocationBtn) {
             ui.checkLocationBtn.addEventListener('click', handleLocationCheck);
+        }
+        if (ui.skipLocationBtn) {
+            ui.skipLocationBtn.addEventListener('click', handleLocationSkip);
         }
         if (ui.submitWordBtn) {
             ui.submitWordBtn.addEventListener('click', handleWordSubmit);
@@ -210,6 +214,13 @@
                 showFeedback(errorText, 'error');
             }
         );
+    }
+
+    function handleLocationSkip() {
+        const riddle = RIDDLES[state.currentIndex];
+        if (!riddle || riddle.type !== 'location') return;
+        showFeedback('Location skipped (testing mode)', 'success');
+        solveCurrentRiddle();
     }
 
     function handleWordSubmit() {
