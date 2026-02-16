@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-02-16 (Puzzle Grid Fix - Part 3)
+
+### Puzzle Pieces: Size Differentiation & Grid Offset Fix
+
+- **Puzzle pieces in row**: Reduced from 170×140px to 60×60px (smaller thumbnails in the selection row)
+- **Puzzle pieces in grid**: Full-size (100% width/height) with no borders or padding when placed in grid cells
+- **Grid cell offset fix**: Removed all padding and margins from grid cells and images to eliminate offset
+- **Pieces row container**: Reduced min-height back to 80px to match smaller pieces
+- **CSS cache busted**: Bumped `secret-game.css` version to `v=2.3`
+
+---
+
 ## 2026-02-16 (Puzzle Grid Fix - Part 2)
 
 ### Puzzle Pieces: Match Grid Cell Size
