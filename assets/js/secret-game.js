@@ -18,19 +18,6 @@
                 lng: 24.742852540290468,
                 radiusMeters: 15
             }
-        },
-        {
-            type: 'word',
-            part1: 'Riddle riddle riddle.',
-            part2: 'Riddle riddle riddle.',
-            answer: 'ANSWER'
-        },
-        // Keep this placeholder/example riddle last until all real riddles are added.
-        {
-            type: 'word',
-            part1: 'Riddle riddle riddle.',
-            part2: 'Riddle riddle riddle.',
-            answer: 'SECRET'
         }
     ];
 
@@ -51,7 +38,8 @@
         ui.screenRiddle = document.getElementById('screenRiddle');
         ui.screenEnd = document.getElementById('screenEnd');
         ui.startGameBtn = document.getElementById('startGameBtn');
-        ui.riddleProgress = document.getElementById('riddleProgress');
+        ui.riddleProgressContainer = document.getElementById('riddleProgressContainer');
+        ui.riddleProgressBar = document.getElementById('riddleProgressBar');
         ui.riddlePart1 = document.getElementById('riddlePart1');
         ui.riddlePart2 = document.getElementById('riddlePart2');
         ui.riddleImage = document.getElementById('riddleImage');
@@ -95,6 +83,10 @@
         state.totalPenaltySeconds = 0;
         state.perRiddleStats = [];
         initRiddleStats();
+        // Initialize progress bar to 0%
+        if (ui.riddleProgressBar) {
+            ui.riddleProgressBar.style.width = '0%';
+        }
         showScreen(ui.screenRiddle);
         startTimer();
         renderRiddle();
@@ -113,10 +105,7 @@
         const riddle = RIDDLES[state.currentIndex];
         if (!riddle) return;
 
-        const displayIndex = state.currentIndex + 1;
-        if (ui.riddleProgress) {
-            ui.riddleProgress.textContent = `Riddle ${displayIndex} of ${RIDDLES.length}`;
-        }
+        updateProgressBar();
         if (ui.riddlePart1) ui.riddlePart1.textContent = riddle.part1;
         if (ui.riddlePart2) ui.riddlePart2.textContent = riddle.part2;
         if (ui.riddlePart2) {
@@ -148,6 +137,14 @@
                 ui.submitWordBtn.textContent = 'Next';
             }
         }
+    }
+
+    function updateProgressBar() {
+        if (!ui.riddleProgressBar) return;
+        const completed = state.currentIndex;
+        const total = RIDDLES.length;
+        const percentage = (completed / total) * 100;
+        ui.riddleProgressBar.style.width = `${percentage}%`;
     }
 
     function renderRiddleImage(riddle) {
@@ -242,6 +239,13 @@
         const stats = state.perRiddleStats[state.currentIndex];
         if (stats && !stats.endTime) {
             stats.endTime = Date.now();
+        }
+        // Update progress bar to show this riddle as completed
+        const completed = state.currentIndex + 1;
+        const total = RIDDLES.length;
+        const percentage = (completed / total) * 100;
+        if (ui.riddleProgressBar) {
+            ui.riddleProgressBar.style.width = `${percentage}%`;
         }
         const nextIndex = state.currentIndex + 1;
         if (nextIndex < RIDDLES.length) {
