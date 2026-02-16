@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-02-16 (New Location Riddle)
+
+### Added 5th Riddle: Location Type
+
+- **New location riddle**: Added 5th riddle asking players to remember the location of the first photo and first message sent to friends
+- **Location coordinates**: 42.14379470431924, 24.749685160869365 (radius: 15 meters)
+- **Skip button**: Already available for testing (from previous implementation)
+
+---
+
 ## 2026-02-16 (Puzzle Grid Fix - Part 4)
 
 ### Puzzle Images: Rotation Fix
