@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-02-16 (Puzzle Grid Fix - Part 4)
+
+### Puzzle Images: Rotation Fix
+
+- **Image rotation**: Added `-1deg` rotation to grid cell images to straighten them (rotate left/counter-clockwise)
+- **CSS cache busted**: Bumped `secret-game.css` version to `v=2.4`
+
+---
+
 ## 2026-02-16 (Puzzle Grid Fix - Part 3)
 
 ### Puzzle Pieces: Size Differentiation & Grid Offset Fix
