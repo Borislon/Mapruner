@@ -4,7 +4,9 @@
   "description": "Real-time location tracking app",
   "scripts": {
     "build:config": "node scripts/build-config.js",
-    "start": "npm run build:config && npx serve -s -l ${PORT:-8080} ."
+    "start": "npm run build:config && npx serve -s -l ${PORT:-8080} .",
+    "dev": "npx serve -s -l 8000 .",
+    "dev:local": "npm run dev"
   },
   "dependencies": {
     "serve": "^14.2.1"

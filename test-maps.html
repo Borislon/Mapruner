@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Maps Diagnostic Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        #map {
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+            border: 2px solid #ddd;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Google Maps Diagnostic Test</h1>
+    
+    <div class="test-section">
+        <h2>1. Configuration Check</h2>
+        <div id="configStatus"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. API Key Test</h2>
+        <div id="apiKeyStatus"></div>
+        <button onclick="testApiKey()">Test API Key</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. Map Initialization</h2>
+        <div id="mapStatus"></div>
+        <div id="map"></div>
+        <button onclick="initMap()">Initialize Map</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. Console Errors</h2>
+        <div id="consoleErrors"></div>
+        <button onclick="checkConsoleErrors()">Check for Errors</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>5. Recommendations</h2>
+        <div id="recommendations"></div>
+    </div>
+
+    <!-- Load config -->
+    <script src="config/config.js"></script>
+    
+    <script>
+        // Check configuration
+        function checkConfig() {
+            const statusDiv = document.getElementById('configStatus');
+            
+            if (typeof CONFIG === 'undefined') {
+                statusDiv.innerHTML = '<div class="status error">❌ CONFIG is not defined. Check config/config.js</div>';
+                return false;
+            }
+            
+            if (!CONFIG.googleMaps || !CONFIG.googleMaps.apiKey) {
+                statusDiv.innerHTML = '<div class="status error">❌ Google Maps API key not found in CONFIG</div>';
+                return false;
+            }
+            
+            if (CONFIG.googleMaps.apiKey === 'YOUR_GOOGLE_MAPS_API_KEY' || CONFIG.googleMaps.apiKey.length < 20) {
+                statusDiv.innerHTML = '<div class="status error">❌ Google Maps API key appears to be a placeholder or invalid</div>';
+                return false;
+            }
+            
+            statusDiv.innerHTML = `
+                <div class="status success">✅ Configuration loaded</div>
+                <pre>API Key: ${CONFIG.googleMaps.apiKey.substring(0, 20)}...</pre>
+                <div class="status info">Current URL: ${window.location.href}</div>
+            `;
+            return true;
+        }
+        
+        // Test API key
+        async function testApiKey() {
+            const statusDiv = document.getElementById('apiKeyStatus');
+            statusDiv.innerHTML = '<div class="status info">Testing API key...</div>';
+            
+            if (!CONFIG || !CONFIG.googleMaps || !CONFIG.googleMaps.apiKey) {
+                statusDiv.innerHTML = '<div class="status error">❌ No API key configured</div>';
+                return;
+            }
+            
+            const apiKey = CONFIG.googleMaps.apiKey;
+            const testUrl = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&loading=async`;
+            
+            try {
+                const response = await fetch(testUrl);
+                const text = await response.text();
+                
+                if (text.includes('error_message') || text.includes('API key not valid')) {
+                    statusDiv.innerHTML = `
+                        <div class="status error">❌ API Key Error</div>
+                        <pre>${text.substring(0, 500)}</pre>
+                        <div class="status warning">
+                            <strong>Common issues:</strong><br>
+                            • API key is invalid or expired<br>
+                            • API key restrictions don't allow this domain<br>
+                            • Maps JavaScript API is not enabled<br>
+                            • Billing is not enabled on the Google Cloud project
+                        </div>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `
+                        <div class="status success">✅ API key appears valid</div>
+                        <div class="status info">Response received from Google Maps API</div>
+                    `;
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <div class="status error">❌ Network Error: ${error.message}</div>
+                    <div class="status warning">This might be a CORS issue or network problem</div>
+                `;
+            }
+        }
+        
+        // Initialize map
+        async function initMap() {
+            const statusDiv = document.getElementById('mapStatus');
+            const mapDiv = document.getElementById('map');
+            
+            statusDiv.innerHTML = '<div class="status info">Initializing map...</div>';
+            
+            if (!CONFIG || !CONFIG.googleMaps || !CONFIG.googleMaps.apiKey) {
+                statusDiv.innerHTML = '<div class="status error">❌ No API key configured</div>';
+                return;
+            }
+            
+            try {
+                // Load Google Maps script
+                const script = document.createElement('script');
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${CONFIG.googleMaps.apiKey}&loading=async&libraries=marker,places`;
+                script.async = true;
+                script.defer = true;
+                
+                script.onload = () => {
+                    try {
+                        // Wait for google.maps to be available
+                        if (typeof google !== 'undefined' && google.maps) {
+                            const map = new google.maps.Map(mapDiv, {
+                                center: { lat: 42.6977, lng: 23.3219 },
+                                zoom: 13
+                            });
+                            
+                            statusDiv.innerHTML = '<div class="status success">✅ Map initialized successfully!</div>';
+                        } else {
+                            statusDiv.innerHTML = '<div class="status error">❌ google.maps object not available after script load</div>';
+                        }
+                    } catch (error) {
+                        statusDiv.innerHTML = `<div class="status error">❌ Map initialization error: ${error.message}</div>`;
+                    }
+                };
+                
+                script.onerror = () => {
+                    statusDiv.innerHTML = `
+                        <div class="status error">❌ Failed to load Google Maps script</div>
+                        <div class="status warning">
+                            <strong>Possible causes:</strong><br>
+                            • API key restrictions don't allow ${window.location.origin}<br>
+                            • Maps JavaScript API not enabled<br>
+                            • Network/CORS issue
+                        </div>
+                    `;
+                };
+                
+                document.head.appendChild(script);
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="status error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        // Check console errors
+        function checkConsoleErrors() {
+            const statusDiv = document.getElementById('consoleErrors');
+            statusDiv.innerHTML = `
+                <div class="status info">
+                    <strong>Please check your browser console (F12) for errors:</strong><br>
+                    • Look for red error messages<br>
+                    • Check for "API key" related errors<br>
+                    • Look for "RefererNotAllowedMapError" or similar<br>
+                    • Check network tab for failed requests to maps.googleapis.com
+                </div>
+            `;
+        }
+        
+        // Generate recommendations
+        function generateRecommendations() {
+            const recDiv = document.getElementById('recommendations');
+            const currentUrl = window.location.origin;
+            
+            let html = '<div class="status info"><strong>To fix Google Maps errors:</strong><br><br>';
+            
+            html += '<strong>1. Check API Key Restrictions:</strong><br>';
+            html += `   • Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console > APIs & Services > Credentials</a><br>`;
+            html += `   • Edit your API key<br>`;
+            html += `   • Under "Application restrictions" > "HTTP referrers", add:<br>`;
+            html += `     - <code>${currentUrl}/*</code><br>`;
+            html += `     - <code>http://localhost:8000/*</code> (for local development)<br>`;
+            html += `     - <code>http://127.0.0.1:8000/*</code> (alternative format)<br>`;
+            html += `   <strong>Note:</strong> You cannot use <code>http://localhost:*</code> with wildcard. Add each port separately.<br><br>`;
+            
+            html += '<strong>2. Enable Required APIs:</strong><br>';
+            html += `   • <a href="https://console.cloud.google.com/apis/library/maps-javascript-backend.googleapis.com" target="_blank">Maps JavaScript API</a><br>`;
+            html += `   • <a href="https://console.cloud.google.com/apis/library/places-backend.googleapis.com" target="_blank">Places API</a><br>`;
+            html += `   • <a href="https://console.cloud.google.com/apis/library/geocoding-backend.googleapis.com" target="_blank">Geocoding API</a><br><br>`;
+            
+            html += '<strong>3. Check Billing:</strong><br>';
+            html += `   • Google Maps requires billing to be enabled (free tier available)<br>`;
+            html += `   • Go to <a href="https://console.cloud.google.com/billing" target="_blank">Google Cloud Console > Billing</a><br><br>`;
+            
+            html += '<strong>4. Verify API Key:</strong><br>';
+            html += `   • Make sure the API key in config/config.js matches your Google Cloud project<br>`;
+            html += `   • Check that the API key hasn't been deleted or regenerated<br><br>`;
+            
+            html += '</div>';
+            
+            recDiv.innerHTML = html;
+        }
+        
+        // Initialize on load
+        window.addEventListener('load', () => {
+            checkConfig();
+            generateRecommendations();
+        });
+    </script>
+</body>
+</html>

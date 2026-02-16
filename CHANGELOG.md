@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-02-16 (Puzzle Grid Fix)
+
+### Puzzle Grid: Image Fit & Proportions Fix
+
+- **Grid aspect ratio**: Changed from `2/3` to `5/6` (more square, matching the original reference image)
+- **Grid row proportions**: Changed from equal `repeat(3, 1fr)` to `2fr 1fr 2fr` so the middle row is shorter than top/bottom
+- **Seamless fit**: Removed gap between cells (`gap: 0`) and grid padding for seamless image assembly
+- **Image fill**: Changed `object-fit: cover` → `object-fit: fill` on grid cell images and puzzle piece thumbnails so images stretch to fill cells without cropping
+- **Piece thumbnails**: Made square (50×50px) for consistent display in the pieces row
+- **CSS cache busted**: Bumped `secret-game.css` version to `v=2.1`
+
+---
+
 ## 2026-02-16
 
 ### UI Redesign: Secret Game — Dark Violet & Blue Theme

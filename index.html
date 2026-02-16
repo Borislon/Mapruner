@@ -634,6 +634,9 @@
         </div>
     </div>
 
+    <!-- Load Environment Configuration -->
+    <script src="config/environment.js"></script>
+    
     <!-- Load Configuration -->
     <script src="config/config.js"></script>
     <script>
@@ -641,6 +644,14 @@
         if (typeof CONFIG === 'undefined') {
             console.error('Config file not found! Please copy config/config.example.js to config/config.js and add your API keys.');
             document.getElementById('statusText').textContent = 'Config Error';
+        }
+        
+        // Log current environment
+        if (typeof window !== 'undefined' && window.ENVIRONMENT) {
+            console.log(`🌍 Running in ${window.ENVIRONMENT} mode`);
+            if (window.ENV && window.ENV.isLocal) {
+                console.log('💻 Local development mode active');
+            }
         }
     </script>
 
