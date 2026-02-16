@@ -486,6 +486,12 @@ const GameSession = (function() {
                         <button class="btn btn-secondary" id="submitWordBtn" type="button">Next</button>
                     </div>
 
+                    <div class="riddle-action riddle-action-puzzle" id="puzzleAction">
+                        <div class="puzzle-grid" id="puzzleGrid"></div>
+                        <div class="puzzle-pieces-row" id="puzzlePiecesRow"></div>
+                        <button class="btn btn-secondary" id="checkPuzzleBtn" type="button">Check puzzle</button>
+                    </div>
+
                     <div class="riddle-feedback" id="riddleFeedback" aria-live="polite"></div>
                 </div>
             </section>

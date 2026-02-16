@@ -24,6 +24,29 @@
                 lng: 24.745305917123265,
                 radiusMeters: 15
             }
+        },
+        {
+            type: 'puzzle',
+            part1: 'След като пред cooldown се узовеш\nОтсреща ще съзреш\nЧадъри много си бърборят\nЗа нас ли си говорят\nРазгадай картинката елементарна\nИ продължи с играта ми кошмарна',
+            part2: '',
+            puzzle: {
+                gridRows: 3,
+                gridCols: 2,
+                pieces: [
+                    'top_left',
+                    'top_right',
+                    'middle_left',
+                    'middle_right',
+                    'bottom_left',
+                    'bottom_right'
+                ],
+                correctOrder: [
+                    'top_left', 'top_right',
+                    'middle_left', 'middle_right',
+                    'bottom_left', 'bottom_right'
+                ],
+                imagePath: 'assets/images/riddle_4/'
+            }
         }
     ];
 
@@ -33,7 +56,12 @@
         gameStartTime: 0,
         timerInterval: null,
         totalPenaltySeconds: 0,
-        perRiddleStats: []
+        perRiddleStats: [],
+        puzzleState: {
+            grid: [],
+            piecesRow: [],
+            draggedElement: null
+        }
     };
 
     const ui = {};
@@ -51,12 +79,16 @@
         ui.riddleImage = document.getElementById('riddleImage');
         ui.locationAction = document.getElementById('locationAction');
         ui.wordAction = document.getElementById('wordAction');
+        ui.puzzleAction = document.getElementById('puzzleAction');
         ui.locationStatus = document.getElementById('locationStatus');
         ui.checkLocationBtn = document.getElementById('checkLocationBtn');
         ui.skipLocationBtn = document.getElementById('skipLocationBtn');
         ui.wordInput = document.getElementById('wordInput');
         ui.wordHint = document.getElementById('wordHint');
         ui.submitWordBtn = document.getElementById('submitWordBtn');
+        ui.puzzleGrid = document.getElementById('puzzleGrid');
+        ui.puzzlePiecesRow = document.getElementById('puzzlePiecesRow');
+        ui.checkPuzzleBtn = document.getElementById('checkPuzzleBtn');
         ui.riddleFeedback = document.getElementById('riddleFeedback');
         ui.resultsHeaderRow = document.getElementById('resultsHeaderRow');
         ui.resultsBody = document.getElementById('resultsBody');
@@ -74,6 +106,9 @@
         }
         if (ui.submitWordBtn) {
             ui.submitWordBtn.addEventListener('click', handleWordSubmit);
+        }
+        if (ui.checkPuzzleBtn) {
+            ui.checkPuzzleBtn.addEventListener('click', handlePuzzleCheck);
         }
         if (ui.wordInput) {
             ui.wordInput.addEventListener('keydown', (event) => {
@@ -130,12 +165,14 @@
         if (riddle.type === 'location') {
             showAction(ui.locationAction);
             hideAction(ui.wordAction);
+            hideAction(ui.puzzleAction);
             if (ui.locationStatus) {
                 ui.locationStatus.textContent = 'Press check to see how far you are.';
             }
         } else if (riddle.type === 'word') {
             showAction(ui.wordAction);
             hideAction(ui.locationAction);
+            hideAction(ui.puzzleAction);
             if (ui.wordInput) {
                 ui.wordInput.value = '';
                 ui.wordInput.focus();
@@ -146,6 +183,11 @@
             if (ui.submitWordBtn) {
                 ui.submitWordBtn.textContent = 'Next';
             }
+        } else if (riddle.type === 'puzzle') {
+            showAction(ui.puzzleAction);
+            hideAction(ui.locationAction);
+            hideAction(ui.wordAction);
+            renderPuzzle(riddle);
         }
     }
 
@@ -221,6 +263,187 @@
         if (!riddle || riddle.type !== 'location') return;
         showFeedback('Location skipped (testing mode)', 'success');
         solveCurrentRiddle();
+    }
+
+    function renderPuzzle(riddle) {
+        if (!riddle.puzzle || !ui.puzzleGrid || !ui.puzzlePiecesRow) return;
+
+        const puzzle = riddle.puzzle;
+        const gridSize = puzzle.gridRows * puzzle.gridCols;
+
+        // Initialize grid cells
+        ui.puzzleGrid.innerHTML = '';
+        state.puzzleState.grid = Array(gridSize).fill(null);
+        for (let i = 0; i < gridSize; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'puzzle-grid-cell';
+            cell.dataset.index = i;
+            cell.addEventListener('dragover', handlePuzzleDragOver);
+            cell.addEventListener('drop', handlePuzzleDrop);
+            cell.addEventListener('dragleave', handlePuzzleDragLeave);
+            ui.puzzleGrid.appendChild(cell);
+        }
+
+        // Shuffle pieces and create piece elements
+        const shuffledPieces = [...puzzle.pieces].sort(() => Math.random() - 0.5);
+        state.puzzleState.piecesRow = shuffledPieces;
+        ui.puzzlePiecesRow.innerHTML = '';
+        shuffledPieces.forEach((pieceName) => {
+            const piece = createPuzzlePiece(pieceName, puzzle.imagePath);
+            ui.puzzlePiecesRow.appendChild(piece);
+        });
+
+        // Make pieces row a drop zone
+        ui.puzzlePiecesRow.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
+        ui.puzzlePiecesRow.addEventListener('drop', handlePuzzleDrop);
+    }
+
+    function createPuzzlePiece(pieceName, imagePath) {
+        const piece = document.createElement('div');
+        piece.className = 'puzzle-piece';
+        piece.draggable = true;
+        piece.dataset.pieceName = pieceName;
+
+        const img = document.createElement('img');
+        img.src = `${imagePath}${pieceName}.png`;
+        img.alt = pieceName;
+        img.onerror = function() {
+            // Try with typo fix if file doesn't exist
+            if (pieceName === 'middle_left') {
+                img.src = `${imagePath}middle_leftf.png`;
+            }
+        };
+        piece.appendChild(img);
+
+        piece.addEventListener('dragstart', handlePuzzleDragStart);
+        piece.addEventListener('dragend', handlePuzzleDragEnd);
+
+        return piece;
+    }
+
+    function handlePuzzleDragStart(event) {
+        state.puzzleState.draggedElement = event.target;
+        event.target.classList.add('dragging');
+        event.dataTransfer.effectAllowed = 'move';
+    }
+
+    function handlePuzzleDragEnd(event) {
+        event.target.classList.remove('dragging');
+        state.puzzleState.draggedElement = null;
+        // Remove drag-over class from all cells
+        document.querySelectorAll('.puzzle-grid-cell').forEach(cell => {
+            cell.classList.remove('drag-over');
+        });
+    }
+
+    function handlePuzzleDragOver(event) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        event.currentTarget.classList.add('drag-over');
+    }
+
+    function handlePuzzleDragLeave(event) {
+        event.currentTarget.classList.remove('drag-over');
+    }
+
+    function handlePuzzleDrop(event) {
+        event.preventDefault();
+        const target = event.currentTarget;
+        
+        if (target.classList.contains('puzzle-grid-cell')) {
+            target.classList.remove('drag-over');
+        }
+
+        const draggedPiece = state.puzzleState.draggedElement;
+        if (!draggedPiece) return;
+
+        const pieceName = draggedPiece.dataset.pieceName;
+        const riddle = RIDDLES[state.currentIndex];
+        const imagePath = riddle.puzzle.imagePath;
+
+        // If dropping on grid cell
+        if (target.classList.contains('puzzle-grid-cell')) {
+            const cellIndex = parseInt(target.dataset.index);
+
+            // Remove piece from row if it's coming from there
+            if (draggedPiece.parentElement === ui.puzzlePiecesRow) {
+                draggedPiece.remove();
+                const index = state.puzzleState.piecesRow.indexOf(pieceName);
+                if (index > -1) {
+                    state.puzzleState.piecesRow.splice(index, 1);
+                }
+            } else {
+                // Piece is being moved from another grid cell
+                const oldCell = draggedPiece.parentElement;
+                if (oldCell.classList.contains('puzzle-grid-cell')) {
+                    const oldIndex = parseInt(oldCell.dataset.index);
+                    state.puzzleState.grid[oldIndex] = null;
+                    oldCell.innerHTML = '';
+                }
+            }
+
+            // Remove existing piece from this cell if any
+            if (state.puzzleState.grid[cellIndex]) {
+                const existingPieceName = state.puzzleState.grid[cellIndex];
+                const existingPiece = createPuzzlePiece(existingPieceName, imagePath);
+                ui.puzzlePiecesRow.appendChild(existingPiece);
+                state.puzzleState.piecesRow.push(existingPieceName);
+            }
+
+            // Place piece in grid
+            target.innerHTML = '';
+            const pieceClone = draggedPiece.cloneNode(true);
+            pieceClone.draggable = true;
+            pieceClone.addEventListener('dragstart', handlePuzzleDragStart);
+            pieceClone.addEventListener('dragend', handlePuzzleDragEnd);
+            target.appendChild(pieceClone);
+            state.puzzleState.grid[cellIndex] = pieceName;
+        } else if (target === ui.puzzlePiecesRow) {
+            // Dropping back to row from grid
+            const oldCell = draggedPiece.parentElement;
+            if (oldCell.classList.contains('puzzle-grid-cell')) {
+                const oldIndex = parseInt(oldCell.dataset.index);
+                state.puzzleState.grid[oldIndex] = null;
+                oldCell.innerHTML = '';
+            }
+
+            // Add piece back to row
+            const pieceClone = draggedPiece.cloneNode(true);
+            pieceClone.draggable = true;
+            pieceClone.addEventListener('dragstart', handlePuzzleDragStart);
+            pieceClone.addEventListener('dragend', handlePuzzleDragEnd);
+            ui.puzzlePiecesRow.appendChild(pieceClone);
+            state.puzzleState.piecesRow.push(pieceName);
+        }
+    }
+
+    function handlePuzzleCheck() {
+        const riddle = RIDDLES[state.currentIndex];
+        if (!riddle || riddle.type !== 'puzzle' || !riddle.puzzle) return;
+
+        const correctOrder = riddle.puzzle.correctOrder;
+        const currentOrder = state.puzzleState.grid;
+
+        // Check if all cells are filled
+        if (currentOrder.some(cell => cell === null)) {
+            applyMistake();
+            showFeedback('Puzzle incomplete. +1 minute penalty.', 'error');
+            return;
+        }
+
+        // Check if order matches
+        const isCorrect = currentOrder.every((piece, index) => piece === correctOrder[index]);
+
+        if (isCorrect) {
+            showFeedback('Puzzle solved!', 'success');
+            solveCurrentRiddle();
+        } else {
+            applyMistake();
+            showFeedback('Wrong arrangement. +1 minute penalty.', 'error');
+        }
     }
 
     function handleWordSubmit() {
