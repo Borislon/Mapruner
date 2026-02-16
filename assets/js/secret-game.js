@@ -45,7 +45,7 @@
                     'middle_left', 'middle_right',
                     'bottom_left', 'bottom_right'
                 ],
-                imagePath: 'assets/images/riddle_4/'
+                imagePath: '/assets/images/riddle_4/'
             }
         }
     ];
@@ -308,14 +308,19 @@
         piece.dataset.pieceName = pieceName;
 
         const img = document.createElement('img');
-        img.src = `${imagePath}${pieceName}.png`;
+        // Handle filename typo: middle_left file is actually middle_leftf.png
+        const filename = pieceName === 'middle_left' ? 'middle_leftf.png' : `${pieceName}.png`;
+        img.src = `${imagePath}${filename}`;
         img.alt = pieceName;
+        
+        // Add loading error handling
         img.onerror = function() {
-            // Try with typo fix if file doesn't exist
-            if (pieceName === 'middle_left') {
-                img.src = `${imagePath}middle_leftf.png`;
-            }
+            console.error(`Failed to load puzzle piece image: ${img.src}`);
+            // Show placeholder or error indicator
+            img.style.backgroundColor = 'rgba(139, 92, 246, 0.1)';
+            img.style.border = '1px dashed rgba(139, 92, 246, 0.3)';
         };
+        
         piece.appendChild(img);
 
         piece.addEventListener('dragstart', handlePuzzleDragStart);
