@@ -3,12 +3,19 @@
 
     const RIDDLES = [
         {
+            type: 'word',
+            part1: 'Началото на това приключние\nзапочва и с нашето начало\nнасочи се към първата целувка и огледай се добре\nотсреща на тротоара загадката зове',
+            part2: '',
+            image: 'assets/images/riddle_1.png',
+            answer: 'опера'
+        },
+        {
             type: 'location',
-            part1: 'Riddle riddle riddle.',
-            part2: 'Riddle riddle riddle.',
+            part1: 'С бърза крачка и силна воля се запътваш към първата ни опера\nможеш ли да си спомниш в коя сграда се намираше, а колко кули държът я да не падне тя?\nАко можеш на тоз въпрос да отговориш\nс другото ще се пребориш',
+            part2: '',
             location: {
-                lat: 42.6977,
-                lng: 23.3219,
+                lat: 42.141929668220534,
+                lng: 24.742852540290468,
                 radiusMeters: 15
             }
         },
@@ -18,6 +25,7 @@
             part2: 'Riddle riddle riddle.',
             answer: 'ANSWER'
         },
+        // Keep this placeholder/example riddle last until all real riddles are added.
         {
             type: 'word',
             part1: 'Riddle riddle riddle.',
@@ -46,6 +54,7 @@
         ui.riddleProgress = document.getElementById('riddleProgress');
         ui.riddlePart1 = document.getElementById('riddlePart1');
         ui.riddlePart2 = document.getElementById('riddlePart2');
+        ui.riddleImage = document.getElementById('riddleImage');
         ui.locationAction = document.getElementById('locationAction');
         ui.wordAction = document.getElementById('wordAction');
         ui.locationStatus = document.getElementById('locationStatus');
@@ -110,6 +119,10 @@
         }
         if (ui.riddlePart1) ui.riddlePart1.textContent = riddle.part1;
         if (ui.riddlePart2) ui.riddlePart2.textContent = riddle.part2;
+        if (ui.riddlePart2) {
+            ui.riddlePart2.style.display = riddle.part2 ? '' : 'none';
+        }
+        renderRiddleImage(riddle);
         if (ui.riddleFeedback) {
             ui.riddleFeedback.textContent = '';
             ui.riddleFeedback.className = 'riddle-feedback';
@@ -131,7 +144,24 @@
             if (ui.wordHint) {
                 ui.wordHint.textContent = `Letters: ${riddle.answer.length}`;
             }
+            if (ui.submitWordBtn) {
+                ui.submitWordBtn.textContent = 'Next';
+            }
         }
+    }
+
+    function renderRiddleImage(riddle) {
+        if (!ui.riddleImage) return;
+        if (!riddle.image) {
+            ui.riddleImage.style.display = 'none';
+            ui.riddleImage.removeAttribute('src');
+            ui.riddleImage.removeAttribute('alt');
+            return;
+        }
+
+        ui.riddleImage.src = riddle.image;
+        ui.riddleImage.alt = 'Riddle clue';
+        ui.riddleImage.style.display = 'block';
     }
 
     function handleLocationCheck() {
@@ -161,9 +191,9 @@
                     return;
                 }
                 const distanceMeters = distanceKm * 1000;
-                const formatted = window.DistanceCalculator.formatDistance(distanceKm);
+                const roundedMeters = Math.round(distanceMeters);
                 if (ui.locationStatus) {
-                    ui.locationStatus.textContent = `Distance: ${formatted.value}${formatted.unit}`;
+                    ui.locationStatus.textContent = `Distance: ${roundedMeters}m`;
                 }
 
                 const radius = target.radiusMeters || 15;
@@ -183,13 +213,13 @@
         const riddle = RIDDLES[state.currentIndex];
         if (!riddle || riddle.type !== 'word') return;
 
-        const guess = (ui.wordInput?.value || '').trim().toUpperCase();
+        const guess = (ui.wordInput?.value || '').trim().toLowerCase();
         if (!guess) {
             showFeedback('Enter a word first.', 'error');
             return;
         }
 
-        if (guess === riddle.answer.toUpperCase()) {
+        if (guess === riddle.answer.toLowerCase()) {
             showFeedback('Correct!', 'success');
             solveCurrentRiddle();
             return;
