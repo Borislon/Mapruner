@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-02-16 (New Word Riddle)
+
+### Added 6th Riddle: Word Type
+
+- **New word riddle**: Added 6th riddle about seeing the god of love and remembering when hedgehog and lentil were made, asking which animal sat across praising them
+- **Answer**: "магаре"
+
+---
+
 ## 2026-02-16 (New Location Riddle)
 
 ### Added 5th Riddle: Location Type
