@@ -1,5 +1,197 @@
 # Changelog
 
+## 2026-02-16
+
+### UI Redesign: Secret Game — Dark Violet & Blue Theme
+
+Complete visual overhaul of the secret game screens with a modern dark glassmorphism design, replacing the previous light/white theme.
+
+#### Design Changes
+
+- **Color Palette**: Switched from light (`#f8fafc` background, white cards) to a deep black (`#0a0a0f`) with violet (`#8b5cf6`) and blue (`#3b82f6`) accent tones
+- **Typography**: Added Google Fonts `Inter` for a clean modern feel; gradient text on headings using violet-to-blue linear gradients; uppercase tracking on labels and progress badges
+- **Cards**: Glassmorphism effect with `backdrop-filter: blur(24px)`, semi-transparent backgrounds, subtle violet border glow, and a decorative radial gradient overlay
+- **Buttons**: Primary buttons use a violet → indigo → blue gradient with a shimmer animation; secondary buttons have frosted glass styling with violet borders
+- **Text Input**: Dark background, centered text and placeholder, violet focus glow ring with neon-like box shadow
+- **All text centered**: Headings, body text, riddle text, input labels, hints, and feedback are all center-aligned
+- **Answer textbox centered**: Input text and placeholder are both `text-align: center`
+- **Backgrounds**: Subtle radial gradient light spots on body (violet top, blue bottom-right), plus a SVG noise texture overlay for depth
+- **Feedback States**: Error and success messages now have colored translucent backgrounds with matching neon text shadows
+- **Results Table**: Dark themed with violet header gradients, hover row highlights, and styled scrollbar
+- **Congratulations Screen**: Animated gradient-shifting text on the "Congratulations" heading
+- **Animations**: Screen transitions use `fadeSlideUp` (opacity + translateY); buttons have shimmer sweep effect; gradient text animates on the end screen
+- **Sticky Header**: Header uses backdrop blur with a violet-tinted bottom border, stays pinned at top
+- **Responsive**: Mobile-friendly with proper padding, font size, and button adjustments at 640px breakpoint
+- **Scrollbar & Selection**: Custom violet-themed scrollbar; purple-tinted text selection highlight
+
+#### File Changes
+
+- **[assets/css/secret-game.css](assets/css/secret-game.css)**: Complete rewrite — ~400 lines of modern dark theme CSS with CSS custom properties, glassmorphism, gradients, and animations
+- **[secret-game.html](secret-game.html)**: Bumped CSS version to `v=2.0`; added `placeholder` attribute on word input for centered placeholder text
+- **[secret-game-home.html](secret-game-home.html)**: Bumped CSS version to `v=2.0`; added `placeholder` attribute on word input
+- **[assets/js/game-session.js](assets/js/game-session.js)**: Updated inline popup HTML to use CSS `v=2.0` and include input placeholder
+
+---
+
+## 2026-02-10
+
+### Configuration: Switch Back to Railway Hosting
+
+Switched the application from local development mode back to Railway hosting mode.
+
+#### Changes
+
+- **Environment Configuration** (`config/environment.js`):
+  - Changed `ENVIRONMENT` from `'local'` to `'hosted'`
+  - Updated `baseUrl` in hosted mode to automatically detect the current URL using `window.location.origin`
+  - This allows the app to work with any Railway domain without manual configuration
+
+#### Rationale
+
+The app was previously configured for local development while Railway hosting was down. Now that hosting is back up, the app is configured to run through Railway with automatic URL detection.
+
+---
+
+## 2026-02-10
+
+### Secret Game: Second Bulgarian Location Riddle Added
+
+Added the second secret-game riddle as a location challenge in Bulgarian with coordinates `42.141929668220534, 24.742852540290468`, 15m completion radius, and distance feedback displayed in meters.
+
+---
+
+### Secret Game: First Riddle Image Path Updated
+
+Updated the first secret-game riddle image source to use the real file path `assets/images/riddle_1.png`.
+
+---
+
+### Secret Game: First Bulgarian Word Riddle Flow Added
+
+Added the first Bulgarian word riddle (`опера`) at the start of the secret-game sequence with case-insensitive `.toLowerCase()` answer checking, optional per-riddle image rendering below the riddle text, `Next` button wording for word riddles, and kept the placeholder/example riddle as the final entry.
+
+---
+
+### Fix: Google Maps Diagnostic Tool
+
+Added a diagnostic test page to help identify and fix Google Maps API errors during local development.
+
+#### Changes
+
+- **Diagnostic Test Page** (`test-maps.html`):
+  - Configuration check to verify API key is loaded
+  - API key validation test
+  - Map initialization test with error reporting
+  - Console error checking guide
+  - Step-by-step recommendations for fixing common issues
+
+- **Updated Documentation**:
+  - Added comprehensive Google Maps troubleshooting section to `LOCAL_DEVELOPMENT.md`
+  - Includes API key restriction setup instructions
+  - Lists common error messages and solutions
+  - Links to Google Cloud Console pages for quick access
+
+#### Usage
+
+Open `http://localhost:8000/test-maps.html` in your browser to:
+- Test if your API key is valid
+- Check if API key restrictions allow localhost
+- See specific error messages
+- Get step-by-step fix recommendations
+
+#### Common Fixes
+
+1. **Add localhost to API key restrictions:**
+   - Google Cloud Console > APIs & Services > Credentials
+   - Edit API key > HTTP referrers
+   - Add: `http://localhost:8000/*`
+
+2. **Enable required APIs:**
+   - Maps JavaScript API
+   - Places API
+   - Geocoding API
+
+3. **Check billing is enabled** (free tier available)
+
+---
+
+### Development: Local Development Environment Setup
+
+Added a complete local development environment system to work on the app while hosting is down, with easy switching back to hosted mode when hosting is restored.
+
+#### Changes
+
+1. **Environment Configuration System**:
+   - Added `config/environment.js` to manage local vs hosted modes
+   - Simple toggle: change `ENVIRONMENT` from `'local'` to `'hosted'`
+   - Environment config exposed globally via `window.ENV` and `window.ENVIRONMENT`
+   - Console logging shows current environment mode
+
+2. **Local Development Server**:
+   - Added `npm run dev` script to start local server on port 8000
+   - Added `scripts/start-local.js` helper script with helpful messages
+   - Uses `serve` package for static file serving
+   - Server runs on `http://localhost:8000`
+
+3. **Integration**:
+   - Updated `index.html` to load environment config before main config
+   - Added environment logging to console for debugging
+   - Environment config loaded early in the page lifecycle
+
+4. **Documentation**:
+   - Created `LOCAL_DEVELOPMENT.md` with complete local development guide
+   - Includes quick start, error checking, and switching instructions
+   - Added testing checklist for local development
+
+#### File Changes
+
+- **[config/environment.js](config/environment.js)** (NEW):
+  - Environment configuration with local/hosted modes
+  - Base URL configuration for each environment
+  - Debug flags per environment
+
+- **[scripts/start-local.js](scripts/start-local.js)** (NEW):
+  - Local development server starter script
+  - Helpful console messages and instructions
+  - Graceful shutdown handling
+
+- **[package.json](package.json)**:
+  - Added `dev` script: `npx serve -s -l 8000 .`
+  - Added `dev:local` alias for convenience
+
+- **[index.html](index.html)**:
+  - Added environment config script loading
+  - Added environment logging to console
+  - Shows current mode in browser console
+
+- **[LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md)** (NEW):
+  - Complete local development guide
+  - Quick start instructions
+  - Error checking guide
+  - Switching back to hosted mode instructions
+
+#### Usage
+
+**Start Local Development:**
+```bash
+npm run dev
+```
+
+**Switch Back to Hosted:**
+1. Edit `config/environment.js`
+2. Change `ENVIRONMENT = 'hosted'`
+3. Update `baseUrl` with your hosted URL
+
+#### Benefits
+
+- Work locally while hosting is down
+- Easy switching between local and hosted modes
+- Clear environment indication in console
+- No code changes needed to switch modes
+- All features work the same in both modes
+
+---
+
 ## 2026-02-10
 
 ### Housekeeping: Git Ignore And Public Config Template Cleanup
