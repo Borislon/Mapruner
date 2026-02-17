@@ -2,6 +2,21 @@
 
 ## 2026-02-16
 
+### Feature: Auto-Start Secret Game on Mobile and Desktop
+
+Updated secret game to automatically start when accessed via secret code, eliminating the need to click the "Start" button. Both mobile and desktop now launch directly into gameplay.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Mobile: Changed navigation from `secret-game-home.html` to `secret-game.html?start=1` to auto-start
+  - Desktop: Added auto-start script that clicks the Start button after page loads
+  - Both platforms now provide seamless entry into the game
+
+---
+
+## 2026-02-16
+
 ### Fix: Mobile Secret Game Opening - Synchronous Navigation
 
 Fixed issue where secret game wouldn't open on mobile devices. The problem was that mobile browsers require navigation to happen synchronously during user interaction, but the code was using `setTimeout` delays which broke the user interaction context.

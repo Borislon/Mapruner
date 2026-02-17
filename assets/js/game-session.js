@@ -426,7 +426,8 @@ const GameSession = (function() {
         // SECRET CODE VALIDATION: Check if code is the secret number
         const SECRET_CODE = '170225';
         if (gameId === SECRET_CODE) {
-            const secretGameUrl = new URL('secret-game-home.html', window.location.origin).toString();
+            // Use secret-game.html with ?start=1 to auto-start the game
+            const secretGameUrl = new URL('secret-game.html?start=1', window.location.origin).toString();
             const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
             
             if (isMobile) {
@@ -544,6 +545,17 @@ const GameSession = (function() {
     <script src="assets/js/distance.js"></script>
     <script src="assets/js/geolocation.js"></script>
     <script src="assets/js/secret-game.js"></script>
+    <script>
+        // Auto-start the game when page loads
+        window.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                const startBtn = document.getElementById('startGameBtn');
+                if (startBtn) {
+                    startBtn.click();
+                }
+            }, 100);
+        });
+    </script>
 </body>
 </html>`;
                 secretWindow.document.write(secretGameHtml);
