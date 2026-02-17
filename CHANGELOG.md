@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-02-16
+
+### Fix: Mobile Secret Game Opening - Synchronous Navigation
+
+Fixed issue where secret game wouldn't open on mobile devices. The problem was that mobile browsers require navigation to happen synchronously during user interaction, but the code was using `setTimeout` delays which broke the user interaction context.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Removed delayed `setTimeout` calls that were breaking user interaction context on mobile
+  - Link click now happens synchronously before hiding the modal (preserves user gesture)
+  - Simplified approach: create link, click immediately, then clean up
+  - Added try-catch with fallback to direct navigation if link click fails
+  - This ensures mobile browsers recognize the navigation as a direct user action
+
+---
+
 ## 2026-02-16 (New Word Riddle)
 
 ### Added 6th Riddle: Word Type

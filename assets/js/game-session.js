@@ -428,9 +428,34 @@ const GameSession = (function() {
         if (gameId === SECRET_CODE) {
             const secretGameUrl = new URL('secret-game-home.html', window.location.origin).toString();
             const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+            
             if (isMobile) {
-                window.location.href = secretGameUrl;
-                hideJoinModal();
+                // For mobile, navigate immediately while user interaction context is valid
+                // Create link and click it synchronously BEFORE hiding modal
+                const link = document.createElement('a');
+                link.href = secretGameUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                
+                // Click immediately while user interaction is still valid (synchronous)
+                try {
+                    link.click();
+                } catch (e) {
+                    console.error('Link click failed, using direct navigation:', e);
+                    // Fallback: navigate in current window if link click fails
+                    window.location.href = secretGameUrl;
+                }
+                
+                // Clean up and hide modal after navigation attempt
+                setTimeout(() => {
+                    if (link.parentNode) {
+                        document.body.removeChild(link);
+                    }
+                    hideJoinModal();
+                }, 50);
+                
                 return;
             }
 
