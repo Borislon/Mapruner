@@ -2,6 +2,22 @@
 
 ## 2026-02-16
 
+### Fix: Mobile Secret Game Bypasses Service Worker Routing
+
+Fixed issue where mobile secret game was opening the MapRunner home screen instead of the secret game. The problem was that the service worker was intercepting navigation requests and serving `index.html` for all routes (SPA behavior). Mobile now writes HTML directly to the document, bypassing service worker routing, just like desktop does.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Mobile: Changed from URL navigation to direct `document.write()` approach
+  - Writes secret game HTML directly to current window, bypassing service worker
+  - Includes auto-start script that clicks Start button automatically
+  - Matches desktop behavior but in same window instead of popup
+
+---
+
+## 2026-02-16
+
 ### Feature: Auto-Start Secret Game on Mobile and Desktop
 
 Updated secret game to automatically start when accessed via secret code, eliminating the need to click the "Start" button. Both mobile and desktop now launch directly into gameplay.

@@ -426,36 +426,112 @@ const GameSession = (function() {
         // SECRET CODE VALIDATION: Check if code is the secret number
         const SECRET_CODE = '170225';
         if (gameId === SECRET_CODE) {
-            // Use secret-game.html with ?start=1 to auto-start the game
-            const secretGameUrl = new URL('secret-game.html?start=1', window.location.origin).toString();
             const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
             
             if (isMobile) {
-                // For mobile, navigate immediately while user interaction context is valid
-                // Create link and click it synchronously BEFORE hiding modal
-                const link = document.createElement('a');
-                link.href = secretGameUrl;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                link.style.display = 'none';
-                document.body.appendChild(link);
+                // For mobile, write HTML directly to current window to bypass service worker routing
+                // This prevents the service worker from serving index.html instead of secret-game.html
+                hideJoinModal();
                 
-                // Click immediately while user interaction is still valid (synchronous)
-                try {
-                    link.click();
-                } catch (e) {
-                    console.error('Link click failed, using direct navigation:', e);
-                    // Fallback: navigate in current window if link click fails
-                    window.location.href = secretGameUrl;
+                const secretGameHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Secret game with riddles and live location challenges">
+    <title>Secret Game</title>
+    <base href="${window.location.origin}/">
+    <link rel="stylesheet" href="assets/css/secret-game.css?v=2.4">
+</head>
+<body>
+    <div class="secret-game" id="secretGame">
+        <header class="secret-header">
+            <h1>Secret Game</h1>
+            <div class="timer-display" id="timerDisplay">00:00</div>
+        </header>
+
+        <main class="secret-main">
+            <section class="screen screen-home active" id="screenHome">
+                <div class="card">
+                    <h2>Secret Game Overview</h2>
+                    <p class="body-text">Text text text. Describe the secret game content here.</p>
+                    <p class="body-text">Text text text. Add extra context or rules here.</p>
+                    <button class="btn btn-primary" id="startGameBtn" type="button">Start</button>
+                </div>
+            </section>
+
+            <section class="screen screen-riddle" id="screenRiddle" aria-hidden="true">
+                <div class="card">
+                    <div class="riddle-progress-container" id="riddleProgressContainer">
+                        <div class="riddle-progress-bar" id="riddleProgressBar"></div>
+                    </div>
+                    <div class="riddle-part" id="riddlePart1">Riddle riddle riddle</div>
+                    <div class="riddle-part riddle-part-secondary" id="riddlePart2">Riddle riddle riddle</div>
+                    <img class="riddle-image" id="riddleImage" alt="" style="display: none;">
+
+                    <div class="riddle-action riddle-action-location" id="locationAction">
+                        <div class="location-status" id="locationStatus">Press check to see how far you are.</div>
+                        <button class="btn btn-secondary" id="checkLocationBtn" type="button">Check distance</button>
+                        <button class="btn btn-skip" id="skipLocationBtn" type="button">Skip (Testing)</button>
+                    </div>
+
+                    <div class="riddle-action riddle-action-word" id="wordAction">
+                        <input class="text-input" id="wordInput" type="text" autocomplete="off" placeholder="Type your answer..." />
+                        <div class="input-hint" id="wordHint">Letters: 0</div>
+                        <button class="btn btn-secondary" id="submitWordBtn" type="button">Next</button>
+                    </div>
+
+                    <div class="riddle-action riddle-action-puzzle" id="puzzleAction">
+                        <div class="puzzle-grid" id="puzzleGrid"></div>
+                        <div class="puzzle-pieces-row" id="puzzlePiecesRow"></div>
+                        <button class="btn btn-secondary" id="checkPuzzleBtn" type="button">Check puzzle</button>
+                    </div>
+
+                    <div class="riddle-feedback" id="riddleFeedback" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <section class="screen screen-end" id="screenEnd" aria-hidden="true">
+                <div class="card">
+                    <h2>Congratulations</h2>
+                    <p class="body-text">You finished the secret game.</p>
+                    <div class="results-table-wrapper">
+                        <table class="results-table" id="resultsTable">
+                            <thead>
+                                <tr id="resultsHeaderRow">
+                                    <th>Riddles</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="assets/js/distance.js"></script>
+    <script src="assets/js/geolocation.js"></script>
+    <script src="assets/js/secret-game.js"></script>
+    <script>
+        // Auto-start the game when page loads
+        window.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                const startBtn = document.getElementById('startGameBtn');
+                if (startBtn) {
+                    startBtn.click();
                 }
+            }, 100);
+        });
+    </script>
+</body>
+</html>`;
                 
-                // Clean up and hide modal after navigation attempt
-                setTimeout(() => {
-                    if (link.parentNode) {
-                        document.body.removeChild(link);
-                    }
-                    hideJoinModal();
-                }, 50);
+                // Write HTML directly to current document to bypass service worker routing
+                document.open();
+                document.write(secretGameHtml);
+                document.close();
                 
                 return;
             }
