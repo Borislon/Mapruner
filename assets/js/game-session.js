@@ -460,7 +460,7 @@ const GameSession = (function() {
                 </div>
             </section>
 
-            <section class="screen screen-riddle" id="screenRiddle" aria-hidden="true">
+            <section class="screen screen-riddle" id="screenRiddle" aria-hidden="true" style="display: none;">
                 <div class="card">
                     <div class="riddle-progress-container" id="riddleProgressContainer">
                         <div class="riddle-progress-bar" id="riddleProgressBar"></div>
@@ -469,19 +469,19 @@ const GameSession = (function() {
                     <div class="riddle-part riddle-part-secondary" id="riddlePart2">Riddle riddle riddle</div>
                     <img class="riddle-image" id="riddleImage" alt="" style="display: none;">
 
-                    <div class="riddle-action riddle-action-location" id="locationAction">
+                    <div class="riddle-action riddle-action-location" id="locationAction" style="display: none;">
                         <div class="location-status" id="locationStatus">Press check to see how far you are.</div>
                         <button class="btn btn-secondary" id="checkLocationBtn" type="button">Check distance</button>
                         <button class="btn btn-skip" id="skipLocationBtn" type="button">Skip (Testing)</button>
                     </div>
 
-                    <div class="riddle-action riddle-action-word" id="wordAction">
+                    <div class="riddle-action riddle-action-word" id="wordAction" style="display: none;">
                         <input class="text-input" id="wordInput" type="text" autocomplete="off" placeholder="Type your answer..." />
                         <div class="input-hint" id="wordHint">Letters: 0</div>
                         <button class="btn btn-secondary" id="submitWordBtn" type="button">Next</button>
                     </div>
 
-                    <div class="riddle-action riddle-action-puzzle" id="puzzleAction">
+                    <div class="riddle-action riddle-action-puzzle" id="puzzleAction" style="display: none;">
                         <div class="puzzle-grid" id="puzzleGrid"></div>
                         <div class="puzzle-pieces-row" id="puzzlePiecesRow"></div>
                         <button class="btn btn-secondary" id="checkPuzzleBtn" type="button">Check puzzle</button>
@@ -491,7 +491,7 @@ const GameSession = (function() {
                 </div>
             </section>
 
-            <section class="screen screen-end" id="screenEnd" aria-hidden="true">
+            <section class="screen screen-end" id="screenEnd" aria-hidden="true" style="display: none;">
                 <div class="card">
                     <h2>Congratulations</h2>
                     <p class="body-text">You finished the secret game.</p>
@@ -567,7 +567,7 @@ const GameSession = (function() {
                 </div>
             </section>
 
-            <section class="screen screen-riddle" id="screenRiddle" aria-hidden="true">
+            <section class="screen screen-riddle" id="screenRiddle" aria-hidden="true" style="display: none;">
                 <div class="card">
                     <div class="riddle-progress-container" id="riddleProgressContainer">
                         <div class="riddle-progress-bar" id="riddleProgressBar"></div>
@@ -576,19 +576,19 @@ const GameSession = (function() {
                     <div class="riddle-part riddle-part-secondary" id="riddlePart2">Riddle riddle riddle</div>
                     <img class="riddle-image" id="riddleImage" alt="" style="display: none;">
 
-                    <div class="riddle-action riddle-action-location" id="locationAction">
+                    <div class="riddle-action riddle-action-location" id="locationAction" style="display: none;">
                         <div class="location-status" id="locationStatus">Press check to see how far you are.</div>
                         <button class="btn btn-secondary" id="checkLocationBtn" type="button">Check distance</button>
                         <button class="btn btn-skip" id="skipLocationBtn" type="button">Skip (Testing)</button>
                     </div>
 
-                    <div class="riddle-action riddle-action-word" id="wordAction">
+                    <div class="riddle-action riddle-action-word" id="wordAction" style="display: none;">
                         <input class="text-input" id="wordInput" type="text" autocomplete="off" placeholder="Type your answer..." />
                         <div class="input-hint" id="wordHint">Letters: 0</div>
                         <button class="btn btn-secondary" id="submitWordBtn" type="button">Next</button>
                     </div>
 
-                    <div class="riddle-action riddle-action-puzzle" id="puzzleAction">
+                    <div class="riddle-action riddle-action-puzzle" id="puzzleAction" style="display: none;">
                         <div class="puzzle-grid" id="puzzleGrid"></div>
                         <div class="puzzle-pieces-row" id="puzzlePiecesRow"></div>
                         <button class="btn btn-secondary" id="checkPuzzleBtn" type="button">Check puzzle</button>
@@ -598,7 +598,7 @@ const GameSession = (function() {
                 </div>
             </section>
 
-            <section class="screen screen-end" id="screenEnd" aria-hidden="true">
+            <section class="screen screen-end" id="screenEnd" aria-hidden="true" style="display: none;">
                 <div class="card">
                     <h2>Congratulations</h2>
                     <p class="body-text">You finished the secret game.</p>

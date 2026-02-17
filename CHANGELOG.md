@@ -2,6 +2,22 @@
 
 ## 2026-02-16
 
+### Fix: Prevent Flash of All Screens on Secret Game Load
+
+Fixed visual glitch where all screens (home, riddle, end) were briefly visible when the secret game loaded, before the CSS applied `display: none` to inactive screens. Added inline `style="display: none;"` to inactive screens and riddle actions so they're hidden immediately, even before CSS loads.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added inline `style="display: none;"` to `screen-riddle` and `screen-end` sections
+  - Added inline `style="display: none;"` to all riddle action divs (location, word, puzzle)
+  - Applied to both mobile and desktop secret game HTML
+  - Prevents flash of unstyled content (FOUC) before CSS loads
+
+---
+
+## 2026-02-16
+
 ### Fix: Mobile Secret Game Bypasses Service Worker Routing
 
 Fixed issue where mobile secret game was opening the MapRunner home screen instead of the secret game. The problem was that the service worker was intercepting navigation requests and serving `index.html` for all routes (SPA behavior). Mobile now writes HTML directly to the document, bypassing service worker routing, just like desktop does.
