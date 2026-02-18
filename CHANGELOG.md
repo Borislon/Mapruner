@@ -2,6 +2,27 @@
 
 ## 2026-02-16
 
+### Update: Secret Game Header Title Changed to "1 YEAR WITH YOU"
+
+Changed the header title from "Secret Game" to "1 YEAR WITH YOU" and centered it in the header.
+
+#### Changes
+
+- **[secret-game.html](secret-game.html)**:
+  - Updated header h1 text to "1 YEAR WITH YOU"
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Updated header h1 text in both mobile and desktop templates
+
+- **[assets/css/secret-game.css](assets/css/secret-game.css)**:
+  - Changed header layout from `justify-content: space-between` to `justify-content: center` to center the title
+  - Made h1 flex: 1 and text-align: center for proper centering
+  - Positioned timer display absolutely on the right side to keep it visible while title is centered
+
+---
+
+## 2026-02-16
+
 ### Feature: Custom Start Screen for Secret Game
 
 Added a personalized start screen before the first riddle with a celebration title and message in Bulgarian.

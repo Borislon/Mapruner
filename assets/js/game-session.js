@@ -446,7 +446,7 @@ const GameSession = (function() {
 <body>
     <div class="secret-game" id="secretGame">
         <header class="secret-header">
-            <h1>Secret Game</h1>
+            <h1>1 YEAR WITH YOU</h1>
             <div class="timer-display" id="timerDisplay">00:00</div>
         </header>
 
@@ -542,7 +542,7 @@ const GameSession = (function() {
 <body>
     <div class="secret-game" id="secretGameHome">
         <header class="secret-header">
-            <h1>Secret Game</h1>
+            <h1>1 YEAR WITH YOU</h1>
             <div class="timer-display" id="timerDisplay">00:00</div>
         </header>
 
