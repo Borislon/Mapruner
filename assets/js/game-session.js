@@ -441,7 +441,7 @@ const GameSession = (function() {
     <meta name="description" content="Secret game with riddles and live location challenges">
     <title>Secret Game</title>
     <base href="${window.location.origin}/">
-    <link rel="stylesheet" href="assets/css/secret-game.css?v=2.4">
+    <link rel="stylesheet" href="assets/css/secret-game.css?v=2.5">
 </head>
 <body>
     <div class="secret-game" id="secretGame">
@@ -493,19 +493,19 @@ const GameSession = (function() {
 
             <section class="screen screen-end" id="screenEnd" aria-hidden="true">
                 <div class="card">
-                    <h2>Congratulations</h2>
-                    <p class="body-text">You finished the secret game.</p>
-                    <div class="results-table-wrapper">
-                        <table class="results-table" id="resultsTable">
-                            <thead>
-                                <tr id="resultsHeaderRow">
-                                    <th>Riddles</th>
-                                </tr>
-                            </thead>
-                            <tbody id="resultsBody">
-                            </tbody>
-                        </table>
+                    <h2 id="endScreenTitle">WAAA</h2>
+                    <div class="results-summary" id="resultsSummary">
+                        <div class="result-box" id="totalTimeBox">
+                            <div class="result-label">Total Time (with penalties)</div>
+                            <div class="result-value" id="totalTimeValue">00:00</div>
+                        </div>
+                        <div class="result-box" id="totalMistakesBox">
+                            <div class="result-label">Total Mistakes</div>
+                            <div class="result-value" id="totalMistakesValue">0</div>
+                        </div>
                     </div>
+                    <p class="body-text end-message" id="endMessage">Поздравления, ти усилено се бори и успя да се справиш с предизвикателствата изпречили се пред теб. Но небой се, след тази дълга рзхода идва време и за заслужена почивка сега вече можеш да се отдадеш на вкусотиите на Прясна Паста (без различни поръчки)</p>
+                    <button class="btn btn-primary" id="backToGameBtn" type="button">Back to the game</button>
                 </div>
             </section>
         </main>
@@ -548,7 +548,7 @@ const GameSession = (function() {
     <meta name="description" content="Secret game overview and start screen">
     <title>Secret Game</title>
     <base href="${window.location.origin}/">
-    <link rel="stylesheet" href="assets/css/secret-game.css?v=2.4">
+    <link rel="stylesheet" href="assets/css/secret-game.css?v=2.5">
 </head>
 <body>
     <div class="secret-game" id="secretGameHome">
@@ -600,19 +600,19 @@ const GameSession = (function() {
 
             <section class="screen screen-end" id="screenEnd" aria-hidden="true">
                 <div class="card">
-                    <h2>Congratulations</h2>
-                    <p class="body-text">You finished the secret game.</p>
-                    <div class="results-table-wrapper">
-                        <table class="results-table" id="resultsTable">
-                            <thead>
-                                <tr id="resultsHeaderRow">
-                                    <th>Riddles</th>
-                                </tr>
-                            </thead>
-                            <tbody id="resultsBody">
-                            </tbody>
-                        </table>
+                    <h2 id="endScreenTitle">WAAA</h2>
+                    <div class="results-summary" id="resultsSummary">
+                        <div class="result-box" id="totalTimeBox">
+                            <div class="result-label">Total Time (with penalties)</div>
+                            <div class="result-value" id="totalTimeValue">00:00</div>
+                        </div>
+                        <div class="result-box" id="totalMistakesBox">
+                            <div class="result-label">Total Mistakes</div>
+                            <div class="result-value" id="totalMistakesValue">0</div>
+                        </div>
                     </div>
+                    <p class="body-text end-message" id="endMessage">Поздравления, ти усилено се бори и успя да се справиш с предизвикателствата изпречили се пред теб. Но небой се, след тази дълга рзхода идва време и за заслужена почивка сега вече можеш да се отдадеш на вкусотиите на Прясна Паста (без различни поръчки)</p>
+                    <button class="btn btn-primary" id="backToGameBtn" type="button">Back to the game</button>
                 </div>
             </section>
         </main>

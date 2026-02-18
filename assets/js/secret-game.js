@@ -106,8 +106,11 @@
         ui.puzzlePiecesRow = document.getElementById('puzzlePiecesRow');
         ui.checkPuzzleBtn = document.getElementById('checkPuzzleBtn');
         ui.riddleFeedback = document.getElementById('riddleFeedback');
-        ui.resultsHeaderRow = document.getElementById('resultsHeaderRow');
-        ui.resultsBody = document.getElementById('resultsBody');
+        ui.resultsHeaderRow = document.getElementById('resultsHeaderRow'); // May not exist in new layout
+        ui.resultsBody = document.getElementById('resultsBody'); // May not exist in new layout
+        ui.totalTimeValue = document.getElementById('totalTimeValue');
+        ui.totalMistakesValue = document.getElementById('totalMistakesValue');
+        ui.backToGameBtn = document.getElementById('backToGameBtn');
     }
 
     function setupListeners() {
@@ -132,6 +135,12 @@
                     event.preventDefault();
                     handleWordSubmit();
                 }
+            });
+        }
+        if (ui.backToGameBtn) {
+            ui.backToGameBtn.addEventListener('click', () => {
+                // Navigate back to main game
+                window.location.href = window.location.origin;
             });
         }
     }
@@ -525,44 +534,31 @@
     }
 
     function renderResults() {
-        if (!ui.resultsHeaderRow || !ui.resultsBody) return;
-        ui.resultsHeaderRow.innerHTML = '<th>Riddles</th>';
-        ui.resultsBody.innerHTML = '';
-
-        const timeRow = document.createElement('tr');
-        timeRow.innerHTML = '<th>Time</th>';
-
-        const mistakesRow = document.createElement('tr');
-        mistakesRow.innerHTML = '<th>Mistakes</th>';
-
-        const penaltyRow = document.createElement('tr');
-        penaltyRow.innerHTML = '<th>Penalty</th>';
-
         let totalTimeMs = 0;
         let totalMistakes = 0;
         let totalPenalty = 0;
 
-        state.perRiddleStats.forEach((stats, index) => {
+        state.perRiddleStats.forEach((stats) => {
             const endTime = stats.endTime || Date.now();
             const durationMs = Math.max(0, endTime - stats.startTime);
             totalTimeMs += durationMs;
             totalMistakes += stats.mistakes;
             totalPenalty += stats.penaltySeconds;
-
-            ui.resultsHeaderRow.insertAdjacentHTML('beforeend', `<th>R${index + 1}</th>`);
-            timeRow.insertAdjacentHTML('beforeend', `<td>${formatDuration(durationMs / 1000)}</td>`);
-            mistakesRow.insertAdjacentHTML('beforeend', `<td>${stats.mistakes}</td>`);
-            penaltyRow.insertAdjacentHTML('beforeend', `<td>${formatDuration(stats.penaltySeconds)}</td>`);
         });
 
-        ui.resultsHeaderRow.insertAdjacentHTML('beforeend', '<th>Total</th>');
-        timeRow.insertAdjacentHTML('beforeend', `<td>${formatDuration(totalTimeMs / 1000)}</td>`);
-        mistakesRow.insertAdjacentHTML('beforeend', `<td>${totalMistakes}</td>`);
-        penaltyRow.insertAdjacentHTML('beforeend', `<td>${formatDuration(totalPenalty)}</td>`);
+        // Calculate total time with penalties (elapsed time + penalty seconds)
+        const elapsedSeconds = Math.floor((Date.now() - state.gameStartTime) / 1000);
+        const totalTimeWithPenalties = elapsedSeconds + totalPenalty;
 
-        ui.resultsBody.appendChild(timeRow);
-        ui.resultsBody.appendChild(mistakesRow);
-        ui.resultsBody.appendChild(penaltyRow);
+        // Update total time display
+        if (ui.totalTimeValue) {
+            ui.totalTimeValue.textContent = formatDuration(totalTimeWithPenalties);
+        }
+
+        // Update total mistakes display
+        if (ui.totalMistakesValue) {
+            ui.totalMistakesValue.textContent = totalMistakes.toString();
+        }
     }
 
     function startTimer() {

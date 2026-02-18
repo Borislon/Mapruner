@@ -2,6 +2,39 @@
 
 ## 2026-02-16
 
+### Feature: Redesigned Secret Game End Screen
+
+Completely redesigned the end screen of the secret game with a new layout. Removed the results table and replaced it with a cleaner design showing total time (with penalties) and total mistakes in styled boxes, followed by a congratulatory message in Bulgarian and a "Back to the game" button.
+
+#### Changes
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Replaced results table with new end screen layout
+  - Added "WAAA" title
+  - Added result boxes for total time (with penalties) and total mistakes
+  - Added Bulgarian congratulatory message
+  - Added "Back to the game" button that navigates to main game
+  - Updated CSS version to 2.5 for cache busting
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - Completely rewrote `renderResults()` function to display new layout
+  - Added event listener for "Back to the game" button
+  - Updated UI caching to include new elements
+  - Calculates total time with penalties correctly
+
+- **[assets/css/secret-game.css](assets/css/secret-game.css)**:
+  - Added styles for `.results-summary`, `.result-box`, `.result-label`, `.result-value`
+  - Added styles for `.end-message` and `#backToGameBtn`
+  - Styled result boxes with hover effects and gradient text
+
+- **[secret-game.html](secret-game.html)**:
+  - Updated end screen HTML structure to match new design
+  - Updated CSS version to 2.5
+
+---
+
+## 2026-02-16
+
 ### Fix: Mobile Secret Game Bypasses Service Worker Routing
 
 Fixed issue where mobile secret game was opening the MapRunner home screen instead of the secret game. The problem was that the service worker was intercepting navigation requests and serving `index.html` for all routes (SPA behavior). Mobile now writes HTML directly to the document, bypassing service worker routing, just like desktop does.
