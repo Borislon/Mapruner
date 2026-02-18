@@ -2,6 +2,26 @@
 
 ## 2026-02-16
 
+### Feature: Added Final Location Riddle to Secret Game
+
+Added the seventh and final riddle as a location-based challenge, bringing the total number of riddles to 7.
+
+#### Changes
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - Added new location riddle as the last riddle in the game
+  - Riddle text: "Следващата и последна спирка се намира до едно наше много любимо място, място където се изпълваме с енергия и засищаме празните стомаси. Макар, че срещаме Матея, Ще идем пка и пак и пак. А сега на къде сме?"
+  - Location coordinates: 42.15008669711154, 24.745150540078075
+  - Radius: 15 meters (default)
+
+#### Rationale
+
+This completes the secret game with a final location challenge that leads players to a special place mentioned in the riddle text.
+
+---
+
+## 2026-02-16
+
 ### Feature: Multiple Answer Variations for Secret Game Riddles
 
 Added support for multiple answer variations for two riddles to accept different spellings and formats.
