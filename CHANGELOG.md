@@ -2,6 +2,38 @@
 
 ## 2026-02-16
 
+### Feature: Location Permission Request Button in Secret Game
+
+Added a location permission request button that appears when location access is denied, allowing players to grant permission directly from the game interface instead of manually enabling it in browser settings.
+
+#### Changes
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - Fixed geolocation API call to use `window.Geolocation.getCurrentPosition` instead of non-existent `window.getCurrentPosition`
+  - Added `handleRequestPermission()` function to handle permission requests
+  - Added permission button to UI cache and event listeners
+  - Enhanced `handleLocationCheck()` to detect permission denial and show the permission button
+  - Button automatically hides when permission is granted and location check succeeds
+  - Improved error messages with instructions for enabling location access
+
+- **[secret-game.html](secret-game.html)**:
+  - Added "Enable Location Access" button in location action section (hidden by default)
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Added permission request button to both mobile and desktop secret game HTML templates
+
+- **[assets/css/secret-game.css](assets/css/secret-game.css)**:
+  - Added styling for `#requestPermissionBtn` with pulse animation to draw attention
+  - Added disabled state styling for the permission button
+
+#### Rationale
+
+When location permission is denied, users previously had to manually enable it in browser settings, which was confusing and inconvenient. The new button provides a clear, in-game way to request location permission, improving user experience especially on mobile devices.
+
+---
+
+## 2026-02-16
+
 ### Feature: Redesigned Secret Game End Screen
 
 Completely redesigned the end screen of the secret game with a new layout. Removed the results table and replaced it with a cleaner design showing total time (with penalties) and total mistakes in styled boxes, followed by a congratulatory message in Bulgarian and a "Back to the game" button.

@@ -98,6 +98,7 @@
         ui.puzzleAction = document.getElementById('puzzleAction');
         ui.locationStatus = document.getElementById('locationStatus');
         ui.checkLocationBtn = document.getElementById('checkLocationBtn');
+        ui.requestPermissionBtn = document.getElementById('requestPermissionBtn');
         ui.skipLocationBtn = document.getElementById('skipLocationBtn');
         ui.wordInput = document.getElementById('wordInput');
         ui.wordHint = document.getElementById('wordHint');
@@ -119,6 +120,9 @@
         }
         if (ui.checkLocationBtn) {
             ui.checkLocationBtn.addEventListener('click', handleLocationCheck);
+        }
+        if (ui.requestPermissionBtn) {
+            ui.requestPermissionBtn.addEventListener('click', handleRequestPermission);
         }
         if (ui.skipLocationBtn) {
             ui.skipLocationBtn.addEventListener('click', handleLocationSkip);
@@ -194,6 +198,10 @@
             if (ui.locationStatus) {
                 ui.locationStatus.textContent = 'Press check to see how far you are.';
             }
+            // Hide permission button initially
+            if (ui.requestPermissionBtn) {
+                ui.requestPermissionBtn.style.display = 'none';
+            }
         } else if (riddle.type === 'word') {
             showAction(ui.wordAction);
             hideAction(ui.locationAction);
@@ -246,12 +254,13 @@
             ui.locationStatus.textContent = 'Checking your location...';
         }
 
-        if (typeof window.getCurrentPosition !== 'function') {
+        // Use window.Geolocation.getCurrentPosition instead of window.getCurrentPosition
+        if (typeof window.Geolocation === 'undefined' || typeof window.Geolocation.getCurrentPosition !== 'function') {
             showFeedback('Location tools are not available.', 'error');
             return;
         }
 
-        window.getCurrentPosition(
+        window.Geolocation.getCurrentPosition(
             (location) => {
                 const target = riddle.location;
                 const distanceKm = window.DistanceCalculator.haversineDistance(
@@ -275,10 +284,77 @@
                     showFeedback('Location found!', 'success');
                     solveCurrentRiddle();
                 }
+                
+                // Hide permission button on success
+                if (ui.requestPermissionBtn) {
+                    ui.requestPermissionBtn.style.display = 'none';
+                }
             },
             (error, message) => {
                 const errorText = message || (error && error.message) || 'Location error.';
                 showFeedback(errorText, 'error');
+                
+                // Show permission request button if permission was denied
+                if (error && error.code === error.PERMISSION_DENIED) {
+                    if (ui.requestPermissionBtn) {
+                        ui.requestPermissionBtn.style.display = 'block';
+                    }
+                    if (ui.locationStatus) {
+                        ui.locationStatus.textContent = 'Location permission denied. Click the button below to request access.';
+                    }
+                }
+            }
+        );
+    }
+
+    function handleRequestPermission() {
+        const riddle = RIDDLES[state.currentIndex];
+        if (!riddle || riddle.type !== 'location') return;
+
+        if (ui.locationStatus) {
+            ui.locationStatus.textContent = 'Requesting location permission...';
+        }
+        
+        if (ui.requestPermissionBtn) {
+            ui.requestPermissionBtn.disabled = true;
+            ui.requestPermissionBtn.textContent = 'Requesting...';
+        }
+
+        // Request permission by attempting to get location
+        if (typeof window.Geolocation === 'undefined' || typeof window.Geolocation.getCurrentPosition !== 'function') {
+            showFeedback('Location tools are not available.', 'error');
+            if (ui.requestPermissionBtn) {
+                ui.requestPermissionBtn.disabled = false;
+                ui.requestPermissionBtn.textContent = 'Enable Location Access';
+            }
+            return;
+        }
+
+        window.Geolocation.getCurrentPosition(
+            (location) => {
+                // Permission granted! Now check the location
+                if (ui.requestPermissionBtn) {
+                    ui.requestPermissionBtn.style.display = 'none';
+                }
+                // Automatically check distance after permission is granted
+                handleLocationCheck();
+            },
+            (error, message) => {
+                const errorText = message || (error && error.message) || 'Location error.';
+                
+                if (error && error.code === error.PERMISSION_DENIED) {
+                    showFeedback('Permission still denied. Please enable location access in your browser settings.', 'error');
+                    if (ui.locationStatus) {
+                        ui.locationStatus.textContent = 'Go to your browser settings and enable location access for this site, then try again.';
+                    }
+                } else {
+                    showFeedback(errorText, 'error');
+                }
+                
+                if (ui.requestPermissionBtn) {
+                    ui.requestPermissionBtn.disabled = false;
+                    ui.requestPermissionBtn.textContent = 'Enable Location Access';
+                }
             }
         );
     }
