@@ -2,6 +2,38 @@
 
 ## 2026-02-16
 
+### Feature: Custom Start Screen for Secret Game
+
+Added a personalized start screen before the first riddle with a celebration title and message in Bulgarian.
+
+#### Changes
+
+- **[secret-game.html](secret-game.html)**:
+  - Updated home screen with "HAPPY 1 YEAR" title
+  - Added Bulgarian message: "Честита една година сладур, преди да започнеш тази игра, трябва да ти кажа. След като минаха важните неща може да се впускаш в приключението"
+  - Changed from h2 to h1 with special styling class
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Updated both mobile and desktop secret game HTML templates with new start screen content
+  - Removed auto-start scripts so home screen displays first
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - Removed URL parameter auto-start behavior (`?start=1`)
+  - Game now always starts from the home screen
+
+- **[assets/css/secret-game.css](assets/css/secret-game.css)**:
+  - Added `.start-title` styling with large font size (2.5rem), gradient animation, and uppercase text
+  - Added responsive styling for mobile devices
+  - Title features animated gradient effect matching the end screen style
+
+#### Rationale
+
+The start screen now provides a personalized introduction to the game, creating a better first impression and allowing players to read the message before starting the adventure.
+
+---
+
+## 2026-02-16
+
 ### Feature: Location Permission Request Button in Secret Game
 
 Added a location permission request button that appears when location access is denied, allowing players to grant permission directly from the game interface instead of manually enabling it in browser settings.

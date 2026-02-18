@@ -453,9 +453,8 @@ const GameSession = (function() {
         <main class="secret-main">
             <section class="screen screen-home active" id="screenHome">
                 <div class="card">
-                    <h2>Secret Game Overview</h2>
-                    <p class="body-text">Text text text. Describe the secret game content here.</p>
-                    <p class="body-text">Text text text. Add extra context or rules here.</p>
+                    <h1 class="start-title">HAPPY 1 YEAR</h1>
+                    <p class="body-text">Честита една година сладур, преди да започнеш тази игра, трябва да ти кажа. След като минаха важните неща може да се впускаш в приключението</p>
                     <button class="btn btn-primary" id="startGameBtn" type="button">Start</button>
                 </div>
             </section>
@@ -515,17 +514,6 @@ const GameSession = (function() {
     <script src="assets/js/distance.js"></script>
     <script src="assets/js/geolocation.js"></script>
     <script src="assets/js/secret-game.js"></script>
-    <script>
-        // Auto-start the game when page loads
-        window.addEventListener('DOMContentLoaded', function() {
-            setTimeout(function() {
-                const startBtn = document.getElementById('startGameBtn');
-                if (startBtn) {
-                    startBtn.click();
-                }
-            }, 100);
-        });
-    </script>
 </body>
 </html>`;
                 
@@ -623,17 +611,6 @@ const GameSession = (function() {
     <script src="assets/js/distance.js"></script>
     <script src="assets/js/geolocation.js"></script>
     <script src="assets/js/secret-game.js"></script>
-    <script>
-        // Auto-start the game when page loads
-        window.addEventListener('DOMContentLoaded', function() {
-            setTimeout(function() {
-                const startBtn = document.getElementById('startGameBtn');
-                if (startBtn) {
-                    startBtn.click();
-                }
-            }, 100);
-        });
-    </script>
 </body>
 </html>`;
                 secretWindow.document.write(secretGameHtml);
