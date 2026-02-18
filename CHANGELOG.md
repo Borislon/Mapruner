@@ -2,6 +2,26 @@
 
 ## 2026-02-16
 
+### Feature: Multiple Answer Variations for Secret Game Riddles
+
+Added support for multiple answer variations for two riddles to accept different spellings and formats.
+
+#### Changes
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - Updated second riddle to accept: "8", "осем", "osem" (all case-insensitive)
+  - Updated last riddle to accept: "магаре", "магарето", "magare", "magareto" (all case-insensitive)
+  - Enhanced `handleWordSubmit()` function to support multiple valid answers via `answers` array
+  - Maintains backward compatibility with single `answer` string for other riddles
+
+#### Rationale
+
+Players may type answers in different formats (Cyrillic vs Latin, with/without definite article). This change makes the game more forgiving and user-friendly by accepting all valid variations.
+
+---
+
+## 2026-02-16
+
 ### Update: Secret Game Header Title Changed to "1 YEAR WITH YOU"
 
 Changed the header title from "Secret Game" to "1 YEAR WITH YOU" and centered it in the header.

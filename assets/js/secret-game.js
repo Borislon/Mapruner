@@ -13,7 +13,8 @@
             type: 'word',
             part1: 'С бърза крачка и силна воля се запътваш към първата ни опера\nможеш ли да си спомниш в коя сграда се намираше, а колко кули държът я да не падне тя?\nАко можеш на тоз въпрос да отговориш\nс другото ще се пребориш',
             part2: '',
-            answer: '8'
+            answer: '8',
+            answers: ['8', 'осем', 'osem']
         },
         {
             type: 'location',
@@ -62,7 +63,8 @@
             type: 'word',
             part1: 'Успешно си се видяла с богът на любовта разбирам аз\nно спомняш ли си кога за пръв път видя\nтаралеж, леща да прави\nА кое животно седя отсреща да ги хвали',
             part2: '',
-            answer: 'магаре'
+            answer: 'магаре',
+            answers: ['магаре', 'магарето', 'magare', 'magareto']
         }
     ];
 
@@ -562,7 +564,17 @@
             return;
         }
 
-        if (guess === riddle.answer.toLowerCase()) {
+        // Check if answer is correct (support both single answer and multiple answers)
+        let isCorrect = false;
+        if (riddle.answers && Array.isArray(riddle.answers)) {
+            // Check against array of valid answers
+            isCorrect = riddle.answers.some(answer => guess === answer.toLowerCase());
+        } else {
+            // Check against single answer (backward compatibility)
+            isCorrect = guess === riddle.answer.toLowerCase();
+        }
+
+        if (isCorrect) {
             showFeedback('Correct!', 'success');
             solveCurrentRiddle();
             return;
