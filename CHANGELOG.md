@@ -2,6 +2,34 @@
 
 ## 2026-02-16
 
+### Feature: Remove Skip Button and Add Spam Detection for Location Permission
+
+Removed the "Skip (Testing)" button from location riddles and added a hidden bypass feature: if the "Enable Location Access" button is pressed 5 times within 2 seconds, the riddle is automatically solved.
+
+#### Changes
+
+- **[assets/js/secret-game.js](assets/js/secret-game.js)**:
+  - Removed `handleLocationSkip()` function
+  - Removed skip button from UI cache and event listeners
+  - Added `permissionButtonClicks` array to state to track button clicks
+  - Enhanced `handleRequestPermission()` with spam detection: tracks clicks and timestamps
+  - If 5 clicks occur within 2 seconds, automatically solves the riddle (testing bypass)
+  - Resets click tracking when riddle changes or permission is granted
+
+- **[secret-game.html](secret-game.html)**:
+  - Removed "Skip (Testing)" button from location action section
+
+- **[assets/js/game-session.js](assets/js/game-session.js)**:
+  - Removed "Skip (Testing)" button from both mobile and desktop templates
+
+#### Rationale
+
+The skip button was removed for a cleaner interface. The spam detection feature provides a hidden testing bypass that requires rapid clicking (5 times in 2 seconds), making it unlikely to be triggered accidentally while still allowing quick testing when location is disabled.
+
+---
+
+## 2026-02-16
+
 ### Feature: Added Final Location Riddle to Secret Game
 
 Added the seventh and final riddle as a location-based challenge, bringing the total number of riddles to 7.

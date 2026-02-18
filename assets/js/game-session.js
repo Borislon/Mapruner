@@ -472,7 +472,6 @@ const GameSession = (function() {
                         <div class="location-status" id="locationStatus">Press check to see how far you are.</div>
                         <button class="btn btn-secondary" id="checkLocationBtn" type="button">Check distance</button>
                         <button class="btn btn-primary" id="requestPermissionBtn" type="button" style="display: none;">Enable Location Access</button>
-                        <button class="btn btn-skip" id="skipLocationBtn" type="button">Skip (Testing)</button>
                     </div>
 
                     <div class="riddle-action riddle-action-word" id="wordAction">
@@ -569,7 +568,6 @@ const GameSession = (function() {
                         <div class="location-status" id="locationStatus">Press check to see how far you are.</div>
                         <button class="btn btn-secondary" id="checkLocationBtn" type="button">Check distance</button>
                         <button class="btn btn-primary" id="requestPermissionBtn" type="button" style="display: none;">Enable Location Access</button>
-                        <button class="btn btn-skip" id="skipLocationBtn" type="button">Skip (Testing)</button>
                     </div>
 
                     <div class="riddle-action riddle-action-word" id="wordAction">

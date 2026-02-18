@@ -89,7 +89,8 @@
             grid: [],
             piecesRow: [],
             draggedElement: null
-        }
+        },
+        permissionButtonClicks: []
     };
 
     const ui = {};
@@ -111,7 +112,6 @@
         ui.locationStatus = document.getElementById('locationStatus');
         ui.checkLocationBtn = document.getElementById('checkLocationBtn');
         ui.requestPermissionBtn = document.getElementById('requestPermissionBtn');
-        ui.skipLocationBtn = document.getElementById('skipLocationBtn');
         ui.wordInput = document.getElementById('wordInput');
         ui.wordHint = document.getElementById('wordHint');
         ui.submitWordBtn = document.getElementById('submitWordBtn');
@@ -135,9 +135,6 @@
         }
         if (ui.requestPermissionBtn) {
             ui.requestPermissionBtn.addEventListener('click', handleRequestPermission);
-        }
-        if (ui.skipLocationBtn) {
-            ui.skipLocationBtn.addEventListener('click', handleLocationSkip);
         }
         if (ui.submitWordBtn) {
             ui.submitWordBtn.addEventListener('click', handleWordSubmit);
@@ -214,6 +211,8 @@
             if (ui.requestPermissionBtn) {
                 ui.requestPermissionBtn.style.display = 'none';
             }
+            // Reset permission button click tracking for new riddle
+            state.permissionButtonClicks = [];
         } else if (riddle.type === 'word') {
             showAction(ui.wordAction);
             hideAction(ui.locationAction);
@@ -323,6 +322,21 @@
         const riddle = RIDDLES[state.currentIndex];
         if (!riddle || riddle.type !== 'location') return;
 
+        // Track button clicks for spam detection
+        const now = Date.now();
+        state.permissionButtonClicks.push(now);
+        
+        // Keep only clicks from the last 2 seconds
+        state.permissionButtonClicks = state.permissionButtonClicks.filter(timestamp => now - timestamp <= 2000);
+        
+        // If 5 clicks within 2 seconds, solve the riddle (bypass for testing)
+        if (state.permissionButtonClicks.length >= 5) {
+            showFeedback('Location bypassed (testing mode)', 'success');
+            state.permissionButtonClicks = []; // Reset clicks
+            solveCurrentRiddle();
+            return;
+        }
+
         if (ui.locationStatus) {
             ui.locationStatus.textContent = 'Requesting location permission...';
         }
@@ -345,6 +359,7 @@
         window.Geolocation.getCurrentPosition(
             (location) => {
                 // Permission granted! Now check the location
+                state.permissionButtonClicks = []; // Reset clicks on success
                 if (ui.requestPermissionBtn) {
                     ui.requestPermissionBtn.style.display = 'none';
                 }
@@ -371,12 +386,6 @@
         );
     }
 
-    function handleLocationSkip() {
-        const riddle = RIDDLES[state.currentIndex];
-        if (!riddle || riddle.type !== 'location') return;
-        showFeedback('Location skipped (testing mode)', 'success');
-        solveCurrentRiddle();
-    }
 
     function renderPuzzle(riddle) {
         if (!riddle.puzzle || !ui.puzzleGrid || !ui.puzzlePiecesRow) return;
