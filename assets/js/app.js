@@ -1183,54 +1183,95 @@ function startTracking() {
     
     updateStatus('tracking', 'Requesting location permission...');
     
-    // First request permission using getCurrentPosition
-    // This will trigger the browser's permission prompt on mobile
-    window.Geolocation.getCurrentPosition(
-        (location) => {
-            // Permission granted! Now start watching position
-            AppState.isTracking = true;
-            if (btn) {
-                btn.textContent = 'Stop Tracking';
-                btn.classList.add('stop');
-                btn.disabled = false;
-            }
-            
-            updateStatus('tracking', 'Tracking location...');
-            
-            // Update UI with initial position
-            handleLocationUpdate(location);
-            
-            const watchId = window.Geolocation.watchPosition(
-                (location) => {
-                    handleLocationUpdate(location);
-                },
-                (error, message) => {
-                    updateStatus('error', 'Location error');
-                    showError(message || 'Failed to get location');
-                }
-            );
-            
-            if (!watchId) {
+    // Check permission state first (if Permissions API is available)
+    if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then((result) => {
+            if (result.state === 'denied') {
+                // Permission was previously denied - show specific instructions
                 AppState.isTracking = false;
                 if (btn) {
                     btn.textContent = 'Start Tracking';
                     btn.classList.remove('stop');
+                    btn.disabled = false;
                 }
-                showError('Failed to start location tracking');
+                updateStatus('error', 'Location permission denied');
+                showError('Location permission was denied. Please enable location access in your browser settings, then refresh the page and try again.');
+                return;
             }
-        },
-        (error, message) => {
-            // Permission denied or other error
-            AppState.isTracking = false;
-            if (btn) {
-                btn.textContent = 'Start Tracking';
-                btn.classList.remove('stop');
-                btn.disabled = false;
+            // Permission is prompt or granted - proceed with request
+            requestLocationPermission();
+        }).catch(() => {
+            // Permissions API not fully supported, proceed with request
+            requestLocationPermission();
+        });
+    } else {
+        // Permissions API not available, proceed with request
+        requestLocationPermission();
+    }
+    
+    function requestLocationPermission() {
+        // First request permission using getCurrentPosition
+        // This will trigger the browser's permission prompt on mobile
+        window.Geolocation.getCurrentPosition(
+            (location) => {
+                // Permission granted! Now start watching position
+                AppState.isTracking = true;
+                if (btn) {
+                    btn.textContent = 'Stop Tracking';
+                    btn.classList.add('stop');
+                    btn.disabled = false;
+                }
+                
+                updateStatus('tracking', 'Tracking location...');
+                
+                // Update UI with initial position
+                handleLocationUpdate(location);
+                
+                const watchId = window.Geolocation.watchPosition(
+                    (location) => {
+                        handleLocationUpdate(location);
+                    },
+                    (error, message) => {
+                        updateStatus('error', 'Location error');
+                        showError(message || 'Failed to get location');
+                    }
+                );
+                
+                if (!watchId) {
+                    AppState.isTracking = false;
+                    if (btn) {
+                        btn.textContent = 'Start Tracking';
+                        btn.classList.remove('stop');
+                    }
+                    showError('Failed to start location tracking');
+                }
+            },
+            (error, message) => {
+                // Permission denied or other error
+                AppState.isTracking = false;
+                if (btn) {
+                    btn.textContent = 'Start Tracking';
+                    btn.classList.remove('stop');
+                    btn.disabled = false;
+                }
+                updateStatus('error', 'Location error');
+                
+                // Provide specific message for permission denied
+                if (error && error.code === error.PERMISSION_DENIED) {
+                    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+                    let instructions = 'Location permission denied. ';
+                    if (isMobile) {
+                        instructions += 'Please enable location access in your browser settings (usually in Settings > Site Settings > Location), then refresh the page and try again.';
+                    } else {
+                        instructions += 'Please click the location icon in your browser\'s address bar and allow location access, then try again.';
+                    }
+                    showError(instructions);
+                } else {
+                    showError(message || 'Failed to get location');
+                }
             }
-            updateStatus('error', 'Location error');
-            showError(message || 'Failed to get location');
-        }
-    );
+        );
+    }
 }
 
 function stopTracking() {

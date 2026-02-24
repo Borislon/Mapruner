@@ -199,6 +199,25 @@ function isGeolocationSupported() {
     return 'geolocation' in navigator;
 }
 
+/**
+ * Check geolocation permission state using Permissions API
+ * @returns {Promise<string>} Promise resolving to 'granted', 'denied', or 'prompt'
+ */
+async function checkPermissionState() {
+    if (!navigator.permissions || !navigator.permissions.query) {
+        // Permissions API not available, return 'prompt' as default
+        return Promise.resolve('prompt');
+    }
+    
+    try {
+        const result = await navigator.permissions.query({ name: 'geolocation' });
+        return result.state;
+    } catch (error) {
+        // Permissions API query failed, return 'prompt' as default
+        return 'prompt';
+    }
+}
+
 // Export to global scope
 window.Geolocation = {
     getCurrentPosition,
@@ -208,6 +227,7 @@ window.Geolocation = {
     isGeolocationSupported,
     getGeolocationErrorMessage,
     setMinUpdateInterval,
-    getMinUpdateInterval
+    getMinUpdateInterval,
+    checkPermissionState
 };
 

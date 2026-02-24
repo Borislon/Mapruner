@@ -4,20 +4,28 @@
 
 ### Fix: Request Location Permission Before Starting Tracking
 
-Fixed location tracking to properly request permission before starting position watching. On mobile browsers, `watchPosition()` may not trigger the permission prompt, so the app now first calls `getCurrentPosition()` to request permission, then starts watching position only after permission is granted.
+Fixed location tracking to properly request permission before starting position watching. On mobile browsers, `watchPosition()` may not trigger the permission prompt, so the app now first calls `getCurrentPosition()` to request permission, then starts watching position only after permission is granted. Added permission state checking to detect previously denied permissions and provide better error messages.
 
 #### Changes
 
 - **[assets/js/app.js](assets/js/app.js)**:
-  - Modified `startTracking()` to first request permission using `getCurrentPosition()`
+  - Modified `startTracking()` to check permission state first using Permissions API (if available)
+  - Detects when permission was previously denied and shows specific instructions
+  - First requests permission using `getCurrentPosition()` to trigger browser prompt
   - Only starts `watchPosition()` after permission is successfully granted
   - Improved button state management during permission request (shows "Requesting permission..." and disables button)
   - Updates UI with initial position immediately after permission is granted
+  - Enhanced error messages with device-specific instructions for enabling location access
   - Properly handles permission denial and resets button state
+
+- **[assets/js/geolocation.js](assets/js/geolocation.js)**:
+  - Added `checkPermissionState()` function to check geolocation permission using Permissions API
+  - Returns 'granted', 'denied', or 'prompt' state
+  - Gracefully handles browsers that don't support Permissions API
 
 #### Rationale
 
-On mobile browsers, especially on first use, the browser's location permission prompt may not appear when calling `watchPosition()` directly. By first calling `getCurrentPosition()`, we ensure the permission prompt appears, allowing users to grant permission without manually enabling it in browser settings. This improves the user experience and reduces confusion.
+On mobile browsers, especially on first use, the browser's location permission prompt may not appear when calling `watchPosition()` directly. By first calling `getCurrentPosition()`, we ensure the permission prompt appears, allowing users to grant permission without manually enabling it in browser settings. Additionally, if permission was previously denied, the browser won't show the prompt again. The app now detects this state and provides clear instructions on how to enable location access in browser settings, improving the user experience and reducing confusion.
 
 ---
 
