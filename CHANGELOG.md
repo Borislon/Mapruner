@@ -2,6 +2,27 @@
 
 ## 2026-02-16
 
+### Fix: Request Location Permission Before Starting Tracking
+
+Fixed location tracking to properly request permission before starting position watching. On mobile browsers, `watchPosition()` may not trigger the permission prompt, so the app now first calls `getCurrentPosition()` to request permission, then starts watching position only after permission is granted.
+
+#### Changes
+
+- **[assets/js/app.js](assets/js/app.js)**:
+  - Modified `startTracking()` to first request permission using `getCurrentPosition()`
+  - Only starts `watchPosition()` after permission is successfully granted
+  - Improved button state management during permission request (shows "Requesting permission..." and disables button)
+  - Updates UI with initial position immediately after permission is granted
+  - Properly handles permission denial and resets button state
+
+#### Rationale
+
+On mobile browsers, especially on first use, the browser's location permission prompt may not appear when calling `watchPosition()` directly. By first calling `getCurrentPosition()`, we ensure the permission prompt appears, allowing users to grant permission without manually enabling it in browser settings. This improves the user experience and reduces confusion.
+
+---
+
+## 2026-02-16
+
 ### Feature: Remove Skip Button and Add Spam Detection for Location Permission
 
 Removed the "Skip (Testing)" button from location riddles and added a hidden bypass feature: if the "Enable Location Access" button is pressed 5 times within 2 seconds, the riddle is automatically solved.

@@ -1175,34 +1175,62 @@ function startTracking() {
         return;
     }
     
-    AppState.isTracking = true;
     const btn = document.getElementById('toggleTracking');
     if (btn) {
-        btn.textContent = 'Stop Tracking';
-        btn.classList.add('stop');
-        btn.disabled = false;
+        btn.textContent = 'Requesting permission...';
+        btn.disabled = true;
     }
     
-    updateStatus('tracking', 'Tracking location...');
+    updateStatus('tracking', 'Requesting location permission...');
     
-    const watchId = window.Geolocation.watchPosition(
+    // First request permission using getCurrentPosition
+    // This will trigger the browser's permission prompt on mobile
+    window.Geolocation.getCurrentPosition(
         (location) => {
+            // Permission granted! Now start watching position
+            AppState.isTracking = true;
+            if (btn) {
+                btn.textContent = 'Stop Tracking';
+                btn.classList.add('stop');
+                btn.disabled = false;
+            }
+            
+            updateStatus('tracking', 'Tracking location...');
+            
+            // Update UI with initial position
             handleLocationUpdate(location);
+            
+            const watchId = window.Geolocation.watchPosition(
+                (location) => {
+                    handleLocationUpdate(location);
+                },
+                (error, message) => {
+                    updateStatus('error', 'Location error');
+                    showError(message || 'Failed to get location');
+                }
+            );
+            
+            if (!watchId) {
+                AppState.isTracking = false;
+                if (btn) {
+                    btn.textContent = 'Start Tracking';
+                    btn.classList.remove('stop');
+                }
+                showError('Failed to start location tracking');
+            }
         },
         (error, message) => {
+            // Permission denied or other error
+            AppState.isTracking = false;
+            if (btn) {
+                btn.textContent = 'Start Tracking';
+                btn.classList.remove('stop');
+                btn.disabled = false;
+            }
             updateStatus('error', 'Location error');
             showError(message || 'Failed to get location');
         }
     );
-    
-    if (!watchId) {
-        AppState.isTracking = false;
-        if (btn) {
-            btn.textContent = 'Start Tracking';
-            btn.classList.remove('stop');
-        }
-        showError('Failed to start location tracking');
-    }
 }
 
 function stopTracking() {
